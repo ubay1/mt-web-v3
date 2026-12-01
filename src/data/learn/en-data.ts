@@ -73,6 +73,7 @@ import PwaLesson2 from './en/pwa-2.mdx';
 import PwaLesson3 from './en/pwa-3.mdx';
 import PwaLesson4 from './en/pwa-4.mdx';
 import PwaLesson5 from './en/pwa-5.mdx';
+import PwaLesson6 from './en/pwa-6.mdx';
 
 export const learnEn = {
   'pwa-mastery': {
@@ -108,6 +109,11 @@ export const learnEn = {
         id: 'pwa-5',
         title: 'Periodic Background Sync',
         content: PwaLesson5,
+      },
+      {
+        id: 'pwa-6',
+        title: 'Before Install Prompt (Custom Install Button)',
+        content: PwaLesson6,
       },
     ],
   },

@@ -1,0 +1,24 @@
+# Before Install Prompt
+
+`beforeinstallprompt` is a browser event (Chrome, Edge, Brave, Opera, Android) used to build a custom **"Install App"** button directly in our UI, so users don't have to hunt for the tiny install icon in the corner of the browser's address bar.
+
+How It Works:
+
+- Once the app meets PWA criteria (HTTPS/localhost + manifest + 192 & 512 icons + active Service Worker) and is not yet installed, the browser automatically fires the `beforeinstallprompt` event on `window`.
+- We intercept that event inside `useEffect`:
+  - Call `e.preventDefault()` to hold back the browser's default prompt.
+  - Save the event object `e` into React state (`installPrompt`).
+  - Once `installPrompt` is set, display our custom **"Install App"** button on the page.
+- When the user clicks the button:
+  - Call `await installPrompt.prompt()` → the official browser install dialog pops up immediately!
+  - Check `await installPrompt.userChoice` (whether the user chose `accepted` or `dismissed`), then reset `installPrompt` to `null` (since a prompt event can only be used once).
+  - Also listen to the `appinstalled` event to hide the button as soon as the app finishes installing.
+
+> [!NOTE]
+> Safari does not support `beforeinstallprompt` — on Safari, users install the app via **Share → Add to Home Screen / Add to Dock**.
+
+---
+
+Here is an example of the custom `beforeinstallprompt` button:
+
+![beforeinstallprompt](/images/pwa-beforeinstallprompt.png)
