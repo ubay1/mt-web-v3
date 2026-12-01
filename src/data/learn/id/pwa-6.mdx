@@ -1,0 +1,24 @@
+# Before Install Prompt
+
+beforeinstallprompt adalah event browser (Chrome, Edge, Brave, Opera, Android) yang dipakai untuk membuat tombol "Install Aplikasi" sendiri di UI, jadi user nggak perlu mencari-cari ikon install kecil di pojok address bar browser.
+
+Cara Kerjanya:
+
+- Ketika aplikasi sudah memenuhi syarat PWA (HTTPS/localhost + manifest + ikon 192 & 512 + Service Worker aktif) dan belum di-install, browser otomatis menembakkan event beforeinstallprompt ke window.
+- Kita tangkap event itu di useEffect:
+  - Panggil e.preventDefault() untuk menahan prompt bawaan browser.
+  - Simpan objek e ke dalam state React (installPrompt).
+  - Karena installPrompt sudah terisi, kita tampilkan tombol "Install Aplikasi" di halaman kita.
+- Saat user klik tombol itu:
+  - Panggil await installPrompt.prompt() → dialog install resmi browser langsung muncul!
+  - Cek await installPrompt.userChoice (apakah user pilih accepted atau dismissed), lalu kosongkan installPrompt menjadi null (karena hanya bisa dipakai 1x).
+  - Dengarkan juga event appinstalled untuk menyembunyikan tombolnya begitu aplikasi selesai di-install.
+
+> [!NOTE]
+> (Catatan: Safari tidak mendukung beforeinstallprompt—di Safari, user install lewat menu Share → Add to Home Screen / Add to Dock.)
+
+---
+
+Berikut ini gambaran button before install prompt
+
+![beforeinstallprompt](/images/pwa-beforeinstallprompt.png)

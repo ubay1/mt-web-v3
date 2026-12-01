@@ -4,6 +4,7 @@ import { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { CodeBlock } from "./CodeBlock";
+import { CalloutBlockquote } from "./CalloutBlockquote";
 
 /**
  * Custom react-markdown `code` renderer.
@@ -11,6 +12,7 @@ import { CodeBlock } from "./CodeBlock";
  * Inline `code` gets a styled <code> span.
  */
 const components: Components = {
+  blockquote: CalloutBlockquote,
   code({ className, children, ...rest }) {
     // react-markdown sets className to "language-xxx" for fenced blocks
     const match = /language-(\w+)/.exec(className || "");

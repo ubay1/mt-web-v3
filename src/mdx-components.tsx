@@ -1,8 +1,10 @@
 import type { MDXComponents } from "mdx/types";
 import { CodeBlock } from "@/components/CodeBlock";
+import { CalloutBlockquote } from "@/components/CalloutBlockquote";
 
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
+    blockquote: CalloutBlockquote,
     code({ className, children, ...rest }) {
       const match = /language-(\w+)/.exec(className || "");
       if (match) {
