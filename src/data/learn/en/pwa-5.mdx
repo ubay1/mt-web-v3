@@ -1,0 +1,53 @@
+# Periodic Background Sync
+
+Periodic Background Sync is used to periodically fetch or sync data from/to the backend at a certain time interval, depending on network conditions and browser policies.
+
+In short, Periodic Sync is useful for **automatically and periodically updating cached data in the background**, even when the user does not have the app open.
+
+> Note: Periodic Background Sync can only be used in an installed PWA, so the user must install the PWA first to use this feature.
+
+To easily distinguish it from Background Sync (`sync`):
+
+1. **Sync (one-time):** The user performs an action while offline (e.g., submitting a note) → it gets deferred → as soon as the device is back online, it is sent once and completes.
+2. **Periodic Sync (recurring / scheduled):** Does not wait for user action. The browser schedules `sw.js` to wake up periodically (e.g., every 12–24 hours while on Wi-Fi) to fetch the latest data from the server and save it into Cache Storage.
+
+> [!NOTE]
+> In conclusion: **Background Sync** is ideal for **`POST`, `PUT`, `DELETE`**, whereas **Periodic Background Sync** is ideal for **`GET`**.
+
+> [!QUESTION]
+> Question: "Can we configure Periodic Background Sync to wake up every midnight at 12:00 AM and fetch data?"
+
+- With Periodic Sync, you cannot schedule an exact clock time like a cron job (`00:00`).
+- You can only specify **`minInterval`** (the minimum wait time between syncs, e.g., at least once every 12 or 24 hours).
+- The browser automatically decides the exact execution time by considering network conditions (prioritizing Wi-Fi), battery level, and how frequently the user opens your app. So the timing is flexible, not strictly at `00:00`.
+
+> [!QUESTION]
+> Question: "What do you mean by the browser decides?"
+
+Imagine a user's phone has many PWAs installed. If every website were free to wake up the phone at whatever exact time it wanted, the user's battery and mobile data would drain rapidly.
+
+The Browser's (Chrome's) job is to inspect the device's state and pick the safest moment to run it:
+
+- If the battery is critically low / Battery Saver mode is on → Chrome delays it until the phone is safe or charging.
+- If the phone is on slow cellular data → Chrome often waits until Wi-Fi is available.
+- If the user frequently opens your app → Chrome runs it more regularly (closer to every 12 hours); if the user rarely opens it → Chrome schedules it much less often (e.g., once every 2–3 days).
+
+So we only request the minimum interval, and Chrome decides the best execution window to preserve the user's battery and data.
+
+Here is how the timing calculation works:
+
+- You open the app and register `minInterval: 12 hours` at **10:00 AM**.
+- From **10:00 AM → 10:00 PM** (before 12 hours have passed), the browser will not run it.
+- After **10:00 PM** (once the 12-hour minimum has passed), the browser starts looking for the best moment (online, healthy battery) — for example, running it at **10:30 PM**.
+- After completing at **10:30 PM**, the browser waits at least another 12 hours (meaning it is only eligible to run again after **10:30 AM** the next morning), even if you never reopen the app.
+
+> [!QUESTION]
+> Question: "Can we set periodic sync to just 30 seconds?"
+
+- In code you technically can write it, but in the real world Chrome will ignore that 30-second value. Chrome enforces its own internal minimum threshold (typically around ~12 hours) so websites cannot drain the user's battery.
+
+---
+
+Here is an overview of the PWA Periodic Background Sync flow:
+
+!["Periodic Background Sync"](/images/pwa-flow-periodic-background-sync.png)

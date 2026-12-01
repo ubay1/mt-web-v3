@@ -66,7 +66,51 @@ import SecurityLesson17 from './en/security-lesson-17-xss-protected-by-csp-bypas
 import SecurityLesson18 from './en/security-lesson-18-oauth-authentication-bypass-implicit-flow.mdx';
 import SecurityLesson19 from './en/security-lesson-19-forced-oauth-profile-linking.mdx';
 
+// PWA Lessons (EN)
+import PwaLesson0 from './en/pwa-0.mdx';
+import PwaLesson1 from './en/pwa-1.mdx';
+import PwaLesson2 from './en/pwa-2.mdx';
+import PwaLesson3 from './en/pwa-3.mdx';
+import PwaLesson4 from './en/pwa-4.mdx';
+import PwaLesson5 from './en/pwa-5.mdx';
+
 export const learnEn = {
+  'pwa-mastery': {
+    title: 'Progressive Web App (PWA) Mastery',
+    description: 'A practical guide to building Progressive Web Apps (PWA): Service Worker lifecycle, Vite Plugin PWA caching strategies, Web Push Notifications, Background Sync, and Periodic Background Sync.',
+    lessons: [
+      {
+        id: 'pwa-0',
+        title: 'Introduction to PWA (Progressive Web App)',
+        content: PwaLesson0,
+      },
+      {
+        id: 'pwa-1',
+        title: 'PWA & Pure Service Worker Workflow',
+        content: PwaLesson1,
+      },
+      {
+        id: 'pwa-2',
+        title: 'Vite Plugin PWA Workflow & Configuration',
+        content: PwaLesson2,
+      },
+      {
+        id: 'pwa-3',
+        title: 'Web Push Notifications with VAPID',
+        content: PwaLesson3,
+      },
+      {
+        id: 'pwa-4',
+        title: 'Background Sync (Offline Queue)',
+        content: PwaLesson4,
+      },
+      {
+        id: 'pwa-5',
+        title: 'Periodic Background Sync',
+        content: PwaLesson5,
+      },
+    ],
+  },
   'security-mastery': {
     title: 'Bug Hunting & Web Security Mastery',
     description: 'A practical guide to bug hunting and web security: finding vulnerabilities, reconnaissance techniques, exploitation methodologies, and mitigation.',

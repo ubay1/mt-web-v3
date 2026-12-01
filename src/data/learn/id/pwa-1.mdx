@@ -1,0 +1,52 @@
+# Alur kerja PWA
+
+Ringkasan Alur Kerja Service Worker (PWA) Murni
+
+1. Kunjungan 1
+   - Belum ada service worker. Browser ambil html, js, css, dari server.
+   - Halaman selesai dimuat, lalu browser mendaftarkan sw.js.
+   - sw.js menjalankan event `install` (manifest, dan precache assets):
+     - Jika `skipWaiting()` dipanggil di event `install`, SW baru akan mengaktifkan dirinya sendiri segera.
+     - Jika `skipWaiting()` TIDAK dipanggil di event `install`, SW baru masuk ke state `waiting`. ini berguna jika kita ingin menampilkan button **"ada update"** di UI untuk reload.
+   - sw.js jalanin `activate` (sw aktif)
+   - sw.js jalanin `fetch` jika user klik button buat nampilin gambar/get api atau tekan refresh.
+     - Saat Refresh Biasa (Cmd+R), yang di-load ada 2 tahap:
+       - HTML (index.html): Pakai networkFirst ambil dari server dulu dan simpan salinannya ke cache (kalau offline, baru ambil dari cache).
+       - Assets (JS, CSS, gambar, ikon): Pakai cacheFirst cek cache dulu (bukan langsung ke server).
+         Kalau sudah ada di cache, langsung pakai dari cache; kalau belum ada, baru ambil dari server lalu simpan ke cache.
+     - Saat Hard Reload + Online:
+       - Chrome memang sengaja melompati (bypass) Service Worker, jadi untuk muatan halaman itu, browser langsung minta semua file ke server seolah-olah sw.js sedang dimatikan sementara.
+       - Akibatnya, event fetch di sw.js tidak dipanggil sama sekali, makanya tidak ada log apa pun di Console.
+     - Saat Hard Reload + Offline:
+       - di DevTools aktif (tanpa mencentang Bypass for network), Chrome tetap menjaga Service Worker sebagai penyelamat offline agar PWA-nya bisa dites. di kolom Size pasti masih tertulis (ServiceWorker).
+
+---
+
+> [!NOTE]
+> kesimpulannya:
+>
+> - Online + Hard Reload (Cmd + Shift + R) → skip sw.js (langsung ke server).
+> - Offline (centang DevTools) + Hard Reload → tetap pakai sw.js (selama Bypass for network tidak dicentang).
+
+---
+
+2. Kunjungan 2 (`sw.js` TIDAK Berubah)
+   - `install` dan `activate` tidak dijalankan lagi.
+   - Browser langsung membangunkan Service Worker di event `fetch` setiap kali ada request.
+
+   ***
+
+3. Kunjungan 3 (`sw.js` BERUBAH, konten tidak)
+   - Alurnya mengulang `install` → `activate` → `fetch`, dengan perbedaan kecil:
+     - Jika ada skipWaiting() di event install, SW baru akan menggantikan SW lama lalu masuk ke activate (menghapus cache lama, jika nama versinya ganti), lalu ambil alih event fetch.
+     - Jika tidak ada skipWaiting(), event message harus di trigger dulu baru akan ke event activate.
+
+     ***
+
+4. Kunjungan 3 (`sw.js` tidak berubah, konten berubah)
+   - Alurnya seperti kunjungan 2. jika kita menggunakan vite-plugin-pwa atau lainnya alurnya akan seperti Kunjungan 3 sw.js Berubah
+
+---
+
+Berikut adalah gambaran alur kerja service worker
+![pwa-native-workflow](/images/pwa-native-workflow.png)

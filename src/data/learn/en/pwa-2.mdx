@@ -1,0 +1,71 @@
+# Vite Plugin PWA Workflow
+
+There are 2 modes in `vite-plugin-pwa` that you need to know:
+
+1. `generateSW` (Fully Automatic - the simplest)
+   You do not need to write **`sw.js` at all**. The plugin automatically generates **`dist/sw.js`** during `npm run build`, complete with the file hash list + caching rules (`runtimeCaching`).
+
+   > For an "Update Now" button when content changes, simply use the built-in `useRegisterSW` hook from `virtual:pwa-register/react`.
+
+   ```js
+   import { useRegisterSW } from "virtual:pwa-register/react";
+
+   const {
+     needRefresh: [needRefresh],
+     updateServiceWorker,
+   } = useRegisterSW();
+   ```
+
+2. `injectManifest` (Custom SW + Auto-Hash)
+   You still write your own SW file (e.g., `src/sw.js`), while `vite-plugin-pwa` automatically injects the latest file hash list into the `self.__WB_MANIFEST` variable at build time.
+
+---
+
+# Understanding `vite-plugin-pwa` Configuration
+
+1. `strategies`:
+   - `generateSW` **(default)** - automatic mode
+   - `injectManifest` - custom manual `sw.js` mode
+2. `registerType`:
+   - `prompt` **(default)** - does not call **`self.skipWaiting()`** during `install`
+   - `autoUpdate` - calls **`self.skipWaiting()`** during `install`
+3. `workbox{}`:
+   - `cacheId` - changes the storage name; defaults to **`"workbox-precache"`**
+   - `globPatterns` - glob patterns for files to be precached
+   - `runtimeCaching`: where we define runtime caching strategies:
+     - `CacheFirst`:
+       - How it works: Checks the cache first. If found, uses it immediately (instant & saves bandwidth). If not found, fetches from the internet and saves it to the cache.
+       - Best for: Files that rarely change, such as images (`.webp`), audio (`.mp3`), videos, and fonts.
+     - `CacheOnly`:
+       - How it works: Reads strictly from the cache; if it is not in the cache, the request fails.
+         > Rarely used in `runtimeCaching`; typically only for static assets guaranteed to have been precached via `globPatterns`.
+     - `StaleWhileRevalidate`:
+
+       > Best suited for data/assets that should appear instantly (0ms from cache), while still needing periodic updates without making the user wait for a loading spinner.
+       > Here is how the SWR flow works:
+       >
+       > 1. Browser refresh 1: fetches user data, saves it to cache storage `api-v1`, and displays it.
+       > 2. Browser refresh 2: data has been updated on the server — the screen displays the cached version immediately, while in the background the Service Worker fetches the fresh data and updates cache storage.
+       > 3. Browser refresh 3: serves the updated cached data and repeats step 2 in the background.
+       - Best for:
+         - User profile photos / avatars — if a user changes their photo, it's fine if it appears on the next load; the priority is rendering immediately without flickering.
+         - Category lists / content catalogs — rarely change every minute, yet if new stories are added on the server, they automatically update in the background.
+         - External CSS / Fonts (such as Google Fonts) — uses the cached version right away for fast rendering while checking for updates on the CDN.
+         - App settings / lightweight profile data — non-critical data that doesn't need to be fresh down to the exact second.
+
+     - `NetworkFirst`:
+       - How it works: Checks the internet first. If fresh data is fetched successfully, saves it to the cache. If the network fails, falls back to the older cached data.
+       - Best for:
+         - Data that must always be up to date, such as breaking news, stock prices, or inventory status.
+         - Frequently changing content where real-time freshness matters (e.g., monitoring dashboards).
+
+     - `NetworkOnly`: Never uses Cache Storage at all (must reach the server; fails immediately when offline).
+       - Why does it exist? Usually used as an override on top of broader rules — for example, all **`/api/*` routes use `NetworkFirst`**, but **`/api/login`** or **`/api/checkout`** are forced to **`NetworkOnly`** so they are never stored in cache. (Can also be paired with `BackgroundSyncPlugin` to queue `POST` requests while offline.)
+
+4. `injectManifest` mode
+   - Difference from `generateSW`:
+     - `generateSW`: the plugin generates the entire `sw.js` automatically from `vite.config.js` (you don't write your own SW).
+     - `injectManifest`: you write your own SW file (in `src/sw.js`), and during `npm run build`, Vite injects the latest file hash list into `self.__WB_MANIFEST`.
+
+> [!NOTE]
+> When is `injectManifest` required? Whenever you need custom event listeners inside the SW such as `push`, `notificationclick`, `sync`, or `periodicSync`.

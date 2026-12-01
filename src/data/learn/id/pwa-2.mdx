@@ -1,0 +1,71 @@
+# Alur kerja Vite Plugin PWA
+
+ada 2 mode di vite-plugin-pwa yang perlu kita tahu:
+
+1. generateSW (Otomatis Penuh - paling simpel)
+   Kita tidak perlu menulis **sw.js sama sekali**. Plugin akan otomatis membuat **dist/sw.js** saat npm run build lengkap dengan daftar hash file + aturan cache (runtimeCaching).
+
+   > Untuk tombol Update Sekarang saat konten berubah, tinggal pakai hook `useRegisterSW` bawaan `virtual:pwa-register/react`.
+
+   ```js
+   import { useRegisterSW } from "virtual:pwa-register/react";
+
+   const {
+     needRefresh: [needRefresh],
+     updateServiceWorker,
+   } = useRegisterSW();
+   ```
+
+2. injectManifest (Custom SW + Auto-Hash - yang ada di komentar vite.config.js)
+   Kita tetap menulis file SW sendiri (misal src/sw.js), tapi vite-plugin-pwa otomatis menyuntikkan daftar hash file terbaru ke variabel self.\_\_WB_MANIFEST saat build.
+
+---
+
+# Mengenal config vite-plugin-pwa
+
+1. strategies:
+   - generateSW **(default)** - mode otomatis
+   - injectManifest - mode manual sw.js sendiri
+2. regiterType:
+   - prompt **(default)** - tidak ada **self.skipWaiting()** di install
+   - autoUpdate - ada **self.skipWaiting()** di install
+3. workbox{}:
+   - cacheID - untuk ubah nama penyimpanan, defaultnya **"workbox-precache"**
+   - globPatterns - pola glob untuk file yang akan di-cache
+   - runtimeCaching: kita bisa menentukan strategi caching disini.
+     - CacheFirst:
+       - Cara kerja: Cek cache dulu. Kalau ada, langsung pakai (instan & hemat kuota). Kalau belum ada, baru ambil dari internet lalu simpan ke cache.
+       - Cocok untuk: File yang jarang berubah, seperti gambar (.webp), audio (.mp3), video, font.
+     - CacheOnly:
+       - Cara kerja: Hanya baca dari cache; kalau tidak ada di cache, gagal.
+         > Jarang dipakai di runtimeCaching, biasanya hanya untuk aset statis yang dijamin sudah di-precache lewat globPatterns.
+     - StaleWhileRevalidate:
+
+       > paling cocok untuk data/aset yang ingin langsung tampil instan (0ms dari cache), tapi tetap butuh pembaruan berkala tanpa membuat user menunggu loading.
+       > jadi flow SWR itu gini:
+       >
+       > 1. refresh browser 1 get data users simpan ke cache storage api-v1 dan tampilkan.
+       > 2. refresh browser 2 ada update data, di tampilan layar pakai dari cache tapi di background service worker lakuin fetch dan simpan data ke cache storage
+       > 3. refresh browser 3 ambil data cache, dan lakuin yang sama seperti step ke 2.
+       - Cocok untuk:
+         - Foto profil / avatar user — kalau user ganti foto, tidak masalah baru muncul di buka berikutnya; yang penting saat halaman dibuka langsung tampil tanpa kedip.
+         - Daftar kategori / katalog konten — jarang berubah tiap menit, tapi kalau ada cerita baru ditambahkan di server, otomatis ikut ter-update di belakang layar.
+         - CSS / Font eksternal (seperti Google Fonts) — langsung pakai versi cache biar render cepat, sambil cek kalau ada pembaruan di CDN.
+         - Pengaturan aplikasi / data profil ringan — tidak krusial harus tepat di detik ini juga.
+
+     - NetworkFirst:
+       - Cara kerja: Cek internet dulu. Kalau berhasil ambil data baru, simpan ke cache. Kalau internet gagal, baru pakai data lama di cache.
+       - Cocok untuk:
+         - Data yang harus selalu paling baru, seperti berita utama, harga saham, atau status inventaris.
+         - Konten yang sering berubah dan penting untuk real-time (misalnya dashboard monitoring).
+
+     - NetworkOnly: artinya sama sekali tidak memakai Cache Storage (wajib ke server; kalau offline langsung gagal).
+       - Kenapa tetap ada? Biasanya dipakai sebagai pengecualian di atas aturan lain misalnya semua **/api/\* pakai NetworkFirst**, tapi khusus **/api/login** atau **/api/checkout** dipaksa **NetworkOnly** supaya tidak pernah tersimpan di cache. (Bisa juga dipadukan dengan BackgroundSyncPlugin untuk antrean POST saat offline.)
+
+4. mode injectManifest
+   - Bedanya dengan generateSW:
+     - generateSW: plugin membuatkan seluruh isi sw.js secara otomatis dari vite.config.js (tidak menulis SW sendiri).
+     - injectManifest: kita menulis sendiri file SW (di src/sw.js), lalu saat npm run build, Vite menyuntikkan daftar file hash terbaru ke variabel self.\_\_WB_MANIFEST.
+
+> [!NOTE]
+> Kapan wajib pakai injectManifest? Saat butuh event listener custom di SW seperti push, notificationclick, sync, atau periodicSync.

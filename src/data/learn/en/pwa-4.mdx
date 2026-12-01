@@ -1,0 +1,47 @@
+# Background Sync
+
+Background Sync is very useful when we need to send data to the backend while the user is offline: the data is temporarily stored in the browser (IndexedDB) under the name **`workbox-background-sync`** and is automatically sent to the backend once the user comes back online.
+
+Here is an overview of the Background Sync flow:
+![pwa-flow-background-sync](/images/pwa-flow-background-sync.png)
+
+---
+
+> [!QUESTION]
+> "How does the browser get triggered while offline when the user submits data?" The answer is below.
+
+The secret lies in `src/sw.js` acting as the **"guard in the middle"**:
+
+1. The frontend still hits the Backend API as usual.
+2. Intercepted by `sw.js`: Because `sw.js` controls the page, the `fetch` request automatically enters **`registerRoute(...)`**:
+
+   ```js
+   const notesBgSync = new BackgroundSyncPlugin("notes-queue", {
+     maxRetentionTime: 24 * 60, // keep queued requests for up to 24 hours (in minutes)
+   });
+
+   registerRoute(
+     ({ url }) =>
+       url.origin === "http://localhost:3001" && url.pathname === "/notes",
+     new NetworkOnly({
+       plugins: [notesBgSync],
+     }),
+     "POST",
+   );
+   ```
+
+3. `NetworkOnly` fails because the device is offline (`fetchDidFail`):
+   - When `sw.js` tries to forward the `POST` request to the server and fails due to being offline, `BackgroundSyncPlugin` immediately catches the failure and performs 2 actions:
+     - Saves the `POST` request into IndexedDB under the queue name **`"notes-queue"`**.
+     - Calls **`self.registration.sync.register("notes-queue")`** from the **`workbox-background-sync`** package → this is where the trigger is registered with the browser!
+
+     `workbox-background-sync` is what becomes the database inside IndexedDB. You can see it in the image below:
+
+     ![pwa-background-sync](/images/pwa-background-sync.png)
+
+4. The browser monitors internet connectivity:
+   As soon as the internet comes back online, the browser automatically wakes up `sw.js` via the `sync` event to replay the queued requests from IndexedDB to the backend and clears the data from IndexedDB.
+
+   You can see it in the image below:
+
+   ![pwa-background-sync2](/images/pwa-background-sync2.png)

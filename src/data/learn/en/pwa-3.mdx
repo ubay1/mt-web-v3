@@ -1,0 +1,52 @@
+# Push Notifications
+
+We can send notifications to users through the browser using push notifications, which is great for user engagement.
+We can use **Web Push Notifications** without needing an FCM/GCM API key — 100% free using **VAPID**.
+
+### Why Do We Need a Backend / CMS?
+
+The frontend only runs on each individual user's device. To broadcast to all users (including those whose browser tabs are closed), the backend stores the list of **`PushSubscription`** objects and sends messages to each browser's Push Service (FCM for Chrome/Brave/Opera, WNS for Edge, APNs for Safari, Mozilla Push Service for Firefox).
+
+#### Complete End-to-End Flow
+
+1. **VAPID Keys** (on the Backend)
+   Generate a key pair (**`publicKey`** & **`privateKey`**) via `web-push`, along with a valid `mailto:` address (e.g., `mailto:admin@example.com` — important so Safari APNs does not reject it).
+
+   ```js
+   import webpush from "web-push";
+
+   const keys = webpush.generateVAPIDKeys();
+   ```
+
+2. **Subscribe** (on the Frontend)
+   - Request user permission (`Notification.requestPermission()`).
+   - Fetch the `publicKey` from the backend, then call **`reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`** (converting Base64 to `Uint8Array`).
+     ```js
+     const subscription =
+       existingSub ||
+       (await reg.pushManager.subscribe({
+         userVisibleOnly: true,
+         applicationServerKey: urlBase64ToUint8Array(publicKey),
+       }));
+     ```
+   - Send the `PushSubscription` object (endpoint + keys) to the backend (**`POST /subscribe`**).
+     ```js
+     const subRes = await fetch(`${PUSH_SERVER}/subscribe`, {
+       method: "POST",
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify(subscription),
+     });
+     ```
+
+3. **Send Push** (from CMS `/cms` → Backend):
+   - The CMS sends `{ title, body, url }` to **`POST /send-push`**.
+   - The backend calls **`webpush.sendNotification(sub, payload)`** for every subscriber; if the response status is `404` or `410` (expired), remove that subscription from the list.
+
+4. **Receive & Click Notification**
+   - `push` event: parse the JSON/text payload, then call **`self.registration.showNotification(title, { body, data: { url } })`**. (Note: avoid `.svg` icons because several browsers/OSes reject them.)
+   - `notificationclick` event: close the notification, run `self.registration.update()` in the background (do **not** `await` it before navigating so the user gesture does not expire on Safari/Firefox), resolve the target to a full URL (`new URL(rawUrl, self.location.origin).href`), then focus an existing tab or open a new one via `self.clients.openWindow(fullUrl)`.
+
+---
+
+Here is an overview of the PWA Push Notification flow:
+![pwa-flow-push-notif](/images/pwa-flow-push-notif.png)

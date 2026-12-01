@@ -1,0 +1,52 @@
+# PWA Workflow
+
+Pure Service Worker (PWA) Workflow Summary
+
+1. Visit 1
+   - No Service Worker yet. The browser fetches HTML, JS, and CSS from the server.
+   - The page finishes loading, then the browser registers `sw.js`.
+   - `sw.js` runs the `install` event (manifest and precaching assets):
+     - If `skipWaiting()` is called inside the `install` event, the new SW activates itself immediately.
+     - If `skipWaiting()` is **NOT** called inside the `install` event, the new SW enters the `waiting` state. This is useful when we want to display an **"Update available"** button in the UI to trigger a reload.
+   - `sw.js` runs `activate` (SW becomes active).
+   - `sw.js` runs `fetch` whenever the user clicks a button to load an image / call an API, or refreshes the page.
+     - During a Normal Refresh (`Cmd+R`), loading happens in 2 stages:
+       - HTML (`index.html`): Uses `networkFirst` — fetches from the server first and saves a copy to the cache (only falls back to cache when offline).
+       - Assets (JS, CSS, images, icons): Uses `cacheFirst` — checks the cache first (not directly to the server).
+         If it is already in the cache, serve it directly from the cache; if not, fetch it from the server and save it to the cache.
+     - During a Hard Reload + Online:
+       - Chrome intentionally skips (bypasses) the Service Worker, so for that page load, the browser requests all files directly from the server as if `sw.js` were temporarily disabled.
+       - As a result, the `fetch` event in `sw.js` is not called at all, which is why no logs appear in the Console.
+     - During a Hard Reload + Offline:
+       - When Offline mode in DevTools is active (without checking *Bypass for network*), Chrome keeps the Service Worker alive as an offline fallback so the PWA can still be tested. The `Size` column will still show `(ServiceWorker)`.
+
+---
+
+> [!NOTE]
+> Summary:
+>
+> - Online + Hard Reload (`Cmd + Shift + R`) → skips `sw.js` (goes straight to the server).
+> - Offline (checked in DevTools) + Hard Reload → still uses `sw.js` (as long as *Bypass for network* is unchecked).
+
+---
+
+2. Visit 2 (`sw.js` UNCHANGED)
+   - `install` and `activate` do not run again.
+   - The browser directly wakes up the Service Worker on the `fetch` event for every request.
+
+   ***
+
+3. Visit 3 (`sw.js` CHANGED, content unchanged)
+   - The flow repeats `install` → `activate` → `fetch`, with a minor difference:
+     - If `skipWaiting()` is in the `install` event, the new SW replaces the old SW, enters `activate` (deleting old caches if the version name changed), and takes over the `fetch` event.
+     - If there is no `skipWaiting()`, a `message` event must be triggered first before moving to the `activate` event.
+
+     ***
+
+4. Visit 4 (`sw.js` unchanged, content changed)
+   - The flow is the same as Visit 2. However, if you use `vite-plugin-pwa` or a similar build tool, the flow will behave like Visit 3 (`sw.js` changed) because the precache hash changes.
+
+---
+
+Here is an overview of the Service Worker workflow:
+![pwa-native-workflow](/images/pwa-native-workflow.png)

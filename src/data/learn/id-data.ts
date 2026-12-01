@@ -66,7 +66,51 @@ import SecurityLesson17 from './id/security-lesson-17-xss-protected-by-csp-bypas
 import SecurityLesson18 from './id/security-lesson-18-oauth-authentication-bypass-implicit-flow.mdx';
 import SecurityLesson19 from './id/security-lesson-19-forced-oauth-profile-linking.mdx';
 
+// PWA Lessons
+import PwaLesson0 from './id/pwa-0.mdx';
+import PwaLesson1 from './id/pwa-1.mdx';
+import PwaLesson2 from './id/pwa-2.mdx';
+import PwaLesson3 from './id/pwa-3.mdx';
+import PwaLesson4 from './id/pwa-4.mdx';
+import PwaLesson5 from './id/pwa-5.mdx';
+
 export const learnId = {
+  'pwa-mastery': {
+    title: 'Belajar Progressive Web App (PWA)',
+    description: 'Panduan praktis membangun Progressive Web App (PWA): Service Worker, strategi caching Vite Plugin PWA, Web Push Notification, Background Sync, dan Periodic Background Sync.',
+    lessons: [
+      {
+        id: 'pwa-0',
+        title: 'Pengenalan PWA (Progressive Web App)',
+        content: PwaLesson0,
+      },
+      {
+        id: 'pwa-1',
+        title: 'Alur Kerja PWA & Service Worker Murni',
+        content: PwaLesson1,
+      },
+      {
+        id: 'pwa-2',
+        title: 'Alur Kerja & Konfigurasi Vite Plugin PWA',
+        content: PwaLesson2,
+      },
+      {
+        id: 'pwa-3',
+        title: 'Web Push Notification dengan VAPID',
+        content: PwaLesson3,
+      },
+      {
+        id: 'pwa-4',
+        title: 'Background Sync (Offline Queue)',
+        content: PwaLesson4,
+      },
+      {
+        id: 'pwa-5',
+        title: 'Periodic Background Sync',
+        content: PwaLesson5,
+      },
+    ],
+  },
   'security-mastery': {
     title: 'Belajar Bug Hunting & Web Security',
     description: 'Panduan praktis belajar bug hunting dan keamanan web: pengujian celah keamanan, reconnaissance, hingga teknik eksploitasi dan mitigasi.',

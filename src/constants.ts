@@ -56,6 +56,19 @@ export const NOTES = [
 
 export const LEARNS = [
   {
+    id: 'pwa-mastery',
+    track: 'pwa',
+    date: '2026-12-01',
+    tags: ['PWA', 'Web', 'Frontend'],
+    title: { id: learnId['pwa-mastery'].title, en: learnEn['pwa-mastery'].title },
+    description: { id: learnId['pwa-mastery'].description, en: learnEn['pwa-mastery'].description },
+    lessons: learnId['pwa-mastery'].lessons.map((lesson, idx) => ({
+      id: lesson.id,
+      title: { id: lesson.title, en: learnEn['pwa-mastery'].lessons[idx]?.title },
+      content: { id: lesson.content, en: learnEn['pwa-mastery'].lessons[idx]?.content }
+    }))
+  },
+  {
     id: 'security-mastery',
     track: 'security',
     date: '2026-08-23',

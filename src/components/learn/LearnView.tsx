@@ -10,6 +10,7 @@ import { MarkdownRenderer } from "../../components/MarkdownRenderer";
 
 export const TRACK_OPTIONS = [
   { id: "all", labelKey: "learn.all_tracks", defaultLabel: "Semua Jalur (All Tracks)", icon: "⚡", tag: "ALL" },
+  { id: "pwa", labelKey: "PWA Mastery", defaultLabel: "PWA Mastery", icon: "📱", tag: "PWA", count: 6 },
   { id: "security", labelKey: "Bug Hunting", defaultLabel: "Bug Hunting", icon: "🛡️", tag: "Security", count: 5 },
   { id: "big-o", labelKey: "Big O", defaultLabel: "Big O", icon: "🧠", tag: "Big O", count: 1 },
   { id: "dart", labelKey: "Dart Mastery", defaultLabel: "Dart Mastery", icon: "🎯", tag: "Dart", count: 10 },

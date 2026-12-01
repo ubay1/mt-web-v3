@@ -1,0 +1,53 @@
+# Periodic Background Sync
+
+Periodic Background Sync digunakan untuk mengirim atau mengambil data ke/dari backend secara berkala dengan interval waktu tertentu, tergantung pada kondisi jaringan dan kebijakan peramban.
+
+Singkatnya, Periodic Sync berguna untuk **memperbarui cache data secara otomatis dan berkala di belakang layar**, bahkan saat aplikasi sedang tidak dibuka oleh user.
+
+> Note: Periodic Background Sync hanya bisa digunakan untuk PWA, jadi wajib install dulu PWA-nya agar bisa menggunakan fitur ini.
+
+Biar mudah dibedakan dari Background Sync (sync):
+
+1. Sync (1 kali): User melakukan aksi saat offline (misal kirim catatan) → tertunda → begitu online, langsung dikirim sekali lalu selesai.
+2. Periodic Sync (berulang/terjadwal): Tidak menunggu aksi user. Browser menjadwalkan sw.js bangun secara berkala (misal tiap 12–24 jam saat Wi-Fi aktif) untuk mengambil data terbaru dari server dan menyimpannya ke Cache Storage.
+
+> [!NOTE]
+> jadi kesimpulannya : **background sync** itu cocok untuk **post,put,delete** sedangkan **periodic background sync** untuk **get**.
+
+> [!QUESTION]
+> Pertanyaan: "Bisa gak kita tentuin si periodic background sync ini tiap jam 12 malem dia bangun trus get datanya?
+
+- Di Periodic Sync, kita tidak bisa menjadwalkan jam pasti seperti cron (00:00).
+- Kita hanya bisa mengatur **minInterval** (batas jarak minimal, misal minimal 12 atau 24 jam sekali).
+- Browser-lah yang menentukan jam eksekusinya secara otomatis dengan mempertimbangkan kondisi jaringan (prioritas Wi-Fi), baterai, dan seberapa sering user membuka aplikasimu. Jadi waktunya fleksibel, bukan tepat pukul 00:00.
+
+> [!QUESTION]
+> Pertanyaan: "maksudnya gimana tuh browser yang nentuin?"
+
+Bayangkan di HP user ada banyak aplikasi PWA. Kalau semua website bebas membangunkan HP tepat di jam yang mereka mau, baterai HP dan kuota user bakal cepat habis.
+
+Tugas Browser (Chrome): Chrome melihat kondisi HP user lalu memilih sendiri momen paling aman untuk menjalankannya:
+
+- Jika baterai sekarat / mode Battery Saver aktif → Chrome menunda sampai HP aman/di-charge.
+- Jika HP pakai kuota seluler lemot → Chrome sering menunggu sampai ketemu Wi-Fi.
+- Jika user sering membuka aplikasimu → Chrome menjalankannya lebih rutin (mendekati 12 jam sekali); kalau user jarang buka → Chrome menjadwalkannya lebih jarang (misal 2–3 hari sekali).
+
+Jadi kita cuma minta interval minimalnya, Chrome yang memutuskan kapan waktu eksekusi terbaiknya demi menghemat baterai & kuota user.
+
+Begini hitungannya:
+
+- Kamu buka aplikasi & daftar minInterval: 12 jam pada pukul 10:00 pagi.
+- Dari jam 10:00 → 22:00 (selama belum 12 jam), browser tidak akan menjalankannya.
+- Setelah lewat jam 22:00 (sudah melewati batas minimal 12 jam), browser mulai mencari momen terbaik (online, baterai aman) — misalnya dijalankan jam 22:30 malam.
+- Setelah selesai jam 22:30, browser akan menunggu minimal 12 jam lagi (jadi baru boleh jalan lagi setelah jam 10:30 pagi besoknya), meskipun aplikasinya tetap tidak kamu buka.
+
+> [!QUESTION]
+> Pertanyaan: "untuk periodic sync bisa kita buat 30detik aja?"
+
+- Secara kode boleh ditulis, tapi Chrome di dunia nyata akan mengabaikan angka 30 detik itu. Chrome punya batas minimal internal sendiri (umumnya ~12 jam sekali) supaya website tidak menguras baterai user.
+
+---
+
+Berikut ini gambaran alur flow PWA Periodic Background Sync
+
+!["Periodic Background Sync"](/images/pwa-flow-periodic-background-sync.png)

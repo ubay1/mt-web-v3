@@ -1,0 +1,47 @@
+# Background Sync
+
+Background Sync sangat berguna ketika kita butuh mengirim data ke backend tapi user sedang offline, maka data akan disimpan sementara di browser (IndexedDB) dengan nama **workbox-background-sync** dan akan otomatis dikirim ke backend ketika user online.
+
+Berikut ini gambaran alur Background Sync :
+![pwa-flow-background-sync](/images/pwa-flow-background-sync.png)
+
+---
+
+> [!QUESTION]
+> "Koq bisa saat offline browser dapet trigger saat user submit data ?" Jawabannya ada dibawah
+
+Rahasianya ada di `src/sw.js` sebagai **"satpam di tengah"**, jadi gini:
+
+1. FE tetap hit ke API Backend.
+2. Ditangkap sw.js: Karena sw.js mengontrol halaman, fetch itu otomatis masuk ke **registerRoute(...)**
+
+   ```js
+   const notesBgSync = new BackgroundSyncPlugin("notes-queue", {
+     maxRetentionTime: 24 * 60, // simpan antrean maksimal 24 jam (dalam menit)
+   });
+
+   registerRoute(
+     ({ url }) =>
+       url.origin === "http://localhost:3001" && url.pathname === "/notes",
+     new NetworkOnly({
+       plugins: [notesBgSync],
+     }),
+     "POST",
+   );
+   ```
+
+3. NetworkOnly gagal karena Offline (fetchDidFail):
+   - Saat sw.js mencoba meneruskan POST ke server dan gagal karena offline, BackgroundSyncPlugin langsung menangkap kegagalan itu, lalu melakukan 2 hal:
+     - Menyimpan request POST-nya ke IndexedDB dengan nama key **"notes-queue"**.
+     - Memanggil **self.registration.sync.register("notes-queue")** yang ada di package **workbox-background-sync** → di sinilah trigger didaftarkan ke browser!
+
+     workbox-background-sync ini yang jadi db di indexedDB. bisa lihat gambar dibawah ini.
+
+     ![pwa-background-sync](/images/pwa-background-sync.png)
+
+4. Browser memantau internet:
+   Begitu internet kembali online, browser otomatis membangunkan sw.js lewat event sync untuk mengirim ulang isi IndexedDB ke backend dan menghapus data di IndexedDB.
+
+   bisa lihat gambar dibawah ini:
+
+   ![pwa-background-sync2](/images/pwa-background-sync2.png)

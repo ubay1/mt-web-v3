@@ -1,0 +1,52 @@
+# Push Notif
+
+Kita bisa mengirimkan notifikasi ke user lewat browser menggunakan push notif, ini sangat bagus untuk engagement user kita.
+Kita bisa pakai **Web Push Notification** tanpa pakai FCM/GCM API key, 100% gratis menggunakan **VAPID**.
+
+### Kenapa butuh Backend / CMS?
+
+Frontend hanya berjalan di perangkat masing-masing user. Untuk broadcast ke semua user (termasuk yang tab-nya sedang ditutup), backend menyimpan daftar **PushSubscription** lalu mengirimkannya ke Push Service masing-masing browser (FCM untuk Chrome/Brave/Opera, WNS untuk Edge, APNs untuk Safari, Mozilla untuk Firefox).
+
+#### Alur Lengkap End-to-End
+
+1. **VAPID Keys** (di Backend)
+   Generate sepasang kunci (**publicKey** & **privateKey**) via web-push, ditambah mailto: yang valid (misal mailto:admin@example.com, penting agar tidak ditolak APNs Safari).
+
+   ```js
+   import webpush from "web-push";
+
+   const keys = webpush.generateVAPIDKeys();
+   ```
+
+2. **Subscribe** (di Frontend)
+   - Minta izin user (`Notification.requestPermission()`).
+   - Ambil `publicKey` dari backend, lalu panggil **`reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })`** (konversi Base64 ke Uint8Array).
+     ```js
+     const subscription =
+       existingSub ||
+       (await reg.pushManager.subscribe({
+         userVisibleOnly: true,
+         applicationServerKey: urlBase64ToUint8Array(publicKey),
+       }));
+     ```
+   - Kirim objek `PushSubscription` (endpoint + keys) ke backend (**POST /subscribe**).
+     ```js
+     const subRes = await fetch(`${PUSH_SERVER}/subscribe`, {
+       method: "POST",
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify(subscription),
+     });
+     ```
+
+3. **Kirim Push** (dari CMS /cms → Backend):
+   - CMS mengirim `{ title, body, url }` ke **`POST /send-push`**.
+   - Backend memanggil **webpush.sendNotification(sub, payload)** ke semua subscriber; jika status 404 / 410 (expired), hapus dari daftar.
+
+4. **Terima & Klik Notifikasi**
+   - Event push: parsing payload JSON/text, lalu panggil **`self.registration.showNotification(title, { body, data: { url } })`**. (Catatan: hindari ikon .svg karena beberapa browser/OS menolaknya.)
+   - Event notificationclick: tutup notif, jalankan self.registration.update() di belakang layar (jangan di-await sebelum navigasi agar user gesture tidak habis di Safari/Firefox), ubah target ke URL lengkap (new URL(rawUrl, self.location.origin).href), lalu fokuskan tab atau buka via self.clients.openWindow(fullUrl).
+
+---
+
+Berikut ini gambaran alur flow PWA Push Notif
+![pwa-flow-push-notif](/images/pwa-flow-push-notif.png)
