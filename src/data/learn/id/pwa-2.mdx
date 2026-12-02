@@ -30,6 +30,7 @@ ada 2 mode di vite-plugin-pwa yang perlu kita tahu:
    - prompt **(default)** - tidak ada **self.skipWaiting()** di install
    - autoUpdate - ada **self.skipWaiting()** di install
 3. workbox{}:
+   - clientClaims - membuat SW langsung mengontrol halaman di kunjungan pertama, jika kita tidak aktifkan maka semua assets masih lewat networkFirst lalu dikunjungan berikutnya baru cacheFirst.
    - cacheID - untuk ubah nama penyimpanan, defaultnya **"workbox-precache"**
    - globPatterns - pola glob untuk file yang akan di-cache
    - runtimeCaching: kita bisa menentukan strategi caching disini.

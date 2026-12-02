@@ -30,6 +30,7 @@ There are 2 modes in `vite-plugin-pwa` that you need to know:
    - `prompt` **(default)** - does not call **`self.skipWaiting()`** during `install`
    - `autoUpdate` - calls **`self.skipWaiting()`** during `install`
 3. `workbox{}`:
+   - `clientClaims` - makes the SW directly control the page on the first visit; if not enabled, all assets still go through `networkFirst`, and only on the next visit do they go through `cacheFirst`.
    - `cacheId` - changes the storage name; defaults to **`"workbox-precache"`**
    - `globPatterns` - glob patterns for files to be precached
    - `runtimeCaching`: where we define runtime caching strategies:
