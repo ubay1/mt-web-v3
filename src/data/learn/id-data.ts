@@ -75,7 +75,21 @@ import PwaLesson4 from './id/pwa-4.mdx';
 import PwaLesson5 from './id/pwa-5.mdx';
 import PwaLesson6 from './id/pwa-6.mdx';
 
+// Web Lanjutan Lessons
+import HttpCachingLesson from './id/http-caching.mdx';
+
 export const learnId = {
+  'web-lanjutan': {
+    title: 'Web Lanjutan',
+    description: 'Topik lanjutan pengembangan web modern seperti HTTP Caching, optimasi performa, dan mekanisme jaringan.',
+    lessons: [
+      {
+        id: 'http-caching',
+        title: 'HTTP Caching',
+        content: HttpCachingLesson,
+      },
+    ],
+  },
   'pwa-mastery': {
     title: 'Belajar Progressive Web App (PWA)',
     description: 'Panduan praktis membangun Progressive Web App (PWA): Service Worker, strategi caching Vite Plugin PWA, Web Push Notification, Background Sync, dan Periodic Background Sync.',

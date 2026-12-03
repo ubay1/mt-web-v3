@@ -75,7 +75,21 @@ import PwaLesson4 from './en/pwa-4.mdx';
 import PwaLesson5 from './en/pwa-5.mdx';
 import PwaLesson6 from './en/pwa-6.mdx';
 
+// Advanced Web Lessons (EN)
+import HttpCachingLesson from './en/http-caching.mdx';
+
 export const learnEn = {
+  'web-lanjutan': {
+    title: 'Advanced Web',
+    description: 'Advanced modern web development topics including HTTP Caching, performance optimization, and network mechanisms.',
+    lessons: [
+      {
+        id: 'http-caching',
+        title: 'HTTP Caching',
+        content: HttpCachingLesson,
+      },
+    ],
+  },
   'pwa-mastery': {
     title: 'Progressive Web App (PWA) Mastery',
     description: 'A practical guide to building Progressive Web Apps (PWA): Service Worker lifecycle, Vite Plugin PWA caching strategies, Web Push Notifications, Background Sync, and Periodic Background Sync.',

@@ -1,0 +1,147 @@
+# Konsep Dasar HTTP Caching
+
+HTTP Caching adalah mekanisme menyimpan salinan (copy) dari response HTTP (seperti HTML, JSON, gambar, CSS, JS) agar request berikutnya untuk resource yang sama bisa dilayani lebih cepat tanpa harus selalu mengunduh ulang dari server asal (origin server).
+
+Manfaat utamanya ada 3:
+
+1. **Lebih cepat (latency rendah)**: Data diambil dari memori/disk lokal atau server terdekat, bukan dari origin server yang jauh.
+2. **Hemat bandwidth**: Data yang sama tidak perlu dikirim berulang-ulang lewat jaringan.
+3. **Mengurangi beban server**: Origin server tidak perlu memproses request yang hasilnya sebenarnya masih sama.
+
+---
+
+## Alur Dasar HTTP Caching
+
+- `Miss`: Belum ada di cache → minta ke Backend → dapat `200 OK` + disimpan.
+- `Hit (Fresh)`: Masih dalam masa berlaku (`max-age`) → langsung ambil dari browser (`disk cache / memory cache`), `0` request ke Backend.
+- `Stale (Kedaluwarsa)`: Masa berlaku habis → browser tanya ke Backend pakai ETag (`304 Not Modified` jika sama, `200 OK` jika berubah).
+
+## Mengenal Cache-Control di Backend
+
+di Backend, kita mengatur caching lewat header `Cache-Control` yang isinya gabungan dari beberapa directive (instruksi), dipisahkan koma.
+
+### Siapa yang boleh menyimpan? (public vs private)
+
+- `public`
+  - Boleh disimpan oleh Browser maupun CDN / Proxy.
+  - Kapan pakai: Data yang isinya sama untuk semua orang.
+  - Contoh: GET /api/products, GET /api/berita.
+
+- `private`
+  - Hanya boleh disimpan di Browser milik user itu sendiri. CDN/Proxy dilarang keras menyimpan ini.
+  - Kapan pakai: Data personal yang butuh `login/cookie/token.`
+  - Contoh: GET /api/profile, GET /api/notifications.
+
+### Boleh disimpan berapa lama? (max-age)
+
+- `max-age=120`
+  Artinya: "Simpan data ini selama 120 detik (2 menit). Selama belum lewat 2 menit, pakai aja yang ada di laptopmu, nggak usah nanya ke backend lagi."
+
+### Boleh disimpan atau nggak? (no-cache vs no-store)
+
+Nah, dua ini namanya mirip tapi artinya beda jauh:
+
+- `no-cache`: Boleh simpan, tapi **tanya dulu tiap mau pakai**
+  - Browser masih boleh nyimpan datanya.
+  - Cuma, setiap kali mau dipakai, browser wajib nanya ke backend: "Eh, data punyaku ini masih sama nggak sama yang di server?"
+  - Kalau backend bilang "Masih sama", browser tinggal pakai simpanannya (nggak perlu download ulang).
+
+  > [!QUESTION]
+  > Wajib kah no-cache pakai ETag ?
+  > Secara aturan teknis: TIDAK wajib. Kita tetap bisa mengirim Cache-Control: no-cache sendirian tanpa error.
+  > TAPI secara manfaat: sangat disarankan pakai ETag, kenapa ?
+
+  > [!Note]
+  > Kalau ada ETag: Browser bisa nitip `If-None-Match` → kalau belum berubah, Backend kirim response `304 Not Modified`.
+  > Jadi gampangnya:
+  >
+  > - `no-cache + ETag` → pasangan serasi, bisa 304.
+  > - `no-cache` sendirian → boleh, tapi nggak akan pernah dapat 304.
+
+- `no-store`: **Sama sekali jangan disimpan**
+  - **Sama sekali dilarang menyimpan**. Tidak boleh disimpan di mana pun (browser, CDN, proxy).
+  - Setiap kali request, harus selalu download ulang dari server.
+  - Kapan pakai: Data super sensitif yang tidak boleh ada jejak digitalnya.
+  - Contoh: Saldo bank, kode OTP, data transaksi.
+
+### must-revalidate = Kalau udah basi, wajib cek ulang
+
+- Kadang kalau internet lagi lemot/putus, browser suka bandel tetap nampilin data lama walau waktunya udah habis.
+- Kalau ditambah `must-revalidate`, artinya: "Kalau waktu max-age udah habis, haram pakai data lama sebelum nanya ke backend dulu."
+
+---
+
+## Jadi kalau digabung, bacanya gampang banget:
+
+- `Cache-Control: public, max-age=120`
+  "Ini data umum, silakan simpan selama 2 menit."
+
+- `Cache-Control: private, max-age=60`
+  "Ini data pribadi, cuma browser kita yang boleh simpan selama 1 menit."
+
+- `Cache-Control: no-store`
+  "Ini data rahasia / sensitif, jangan disimpan sama sekali!"
+
+- `Cache-Control: no-cache`
+  "Boleh disimpan, tapi wajib tanya Backend dulu tiap mau dipakai"
+
+- `Cache-Control: public, max-age=120, must-revalidate`
+  "Jika max-age habis, wajib cek ulang ke Backend"
+
+## ETag & 304 Not Modified
+
+- ETag adalah "sidik jari" / stiker versi dari isi data (di real case dibuat otomatis pakai hash seperti SHA-256 atau updated_at DB — jangan masukkan timestamp dinamis seperti new Date() ke data yang di-hash).
+
+- If-None-Match tidak perlu di-set manual — browser otomatis menyimpannya dari header ETag Backend, lalu mengirimkannya kembali di request berikutnya.
+
+di Backend kita cukup bandingkan:
+
+- `if-none-match === currentEtag` → balas 304 Not Modified (tanpa body).
+- Beda → balas 200 OK + data baru + ETag baru.
+
+## Temuan Penting dari Praktik Lab
+
+- `Vary: *` membuat browser dilarang memakai ulang cache — harus dihapus (`delete set.headers["vary"]`) atau diganti (`Vary: Authorization`) kalau endpoint ingin di-cache.
+- Hard Refresh (Cmd + Shift + R): Hanya mem-bypass cache untuk resource yang dimuat saat page load awal, bukan fetch() yang dipicu tombol setelah halaman selesai loading.
+
+- Hard Refresh (Cmd + Shift + R): Hanya mem-bypass cache untuk resource yang dimuat saat page load awal, bukan fetch() yang dipicu tombol setelah halaman selesai loading.
+
+## Apa bedanya private dengan public?
+
+- public untuk data user = **BAHAYA di CDN**: Saat Budi buka duluan, CDN menyimpan data Budi dan bisa mengirimkannya ke HP Ani.
+- private melindungi dari CDN, tapi hati-hati di 1 browser yang sama:
+  - Wajib pakai `Vary: Authorization`. Jika tidak, cache browser dikunci berdasarkan URL. Jika Budi logout lalu Ani login di browser yang sama sebelum `max-age` habis, Chrome bisa tetap menampilkan cache Budi untuk `/api/me!`. fungsi `Vary: Authorization` supaya browser memisahkan cache berdasarkan token login-nya (atau pakai no-cache / no-store).
+
+---
+
+### Gambaran Alur Cache Control public
+
+![Cache Control public](/images/http-caching-public.png)
+
+### Gambaran Alur Cache Control private
+
+![Cache Control private](/images/http-caching-private.png)
+
+### Gambaran Alur Cache Control no-store
+
+![Cache Control no-store](/images/http-caching-no-store.png)
+
+### Gambaran Alur Cache Control no-cache + ETag
+
+![Cache Control no-cache](/images/http-caching-no-cache-etag.png)
+
+### Gambaran Alur Cache Control must-revalidate
+
+![Cache Control must-revalidate](/images/http-caching-must-revalidate.png)
+
+---
+
+## Table Pembanding & Kapan menggunakannya
+
+| Aturan                 | Kapan Dipakai?                                                                                                                                                    | Contoh Nyata                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `public, max-age=...`  | Data umum (sama untuk semua orang) & tidak masalah kalau baru update setelah beberapa menit/jam.                                                                  | Daftar berita, katalog produk, gambar, CSS/JS.                                             |
+| `private, max-age=...` | Data pribadi milik 1 user yang boleh di-cache sebentar di browser-nya sendiri, tapi dilarang disimpan CDN. (Pakai `Vary: Authorization` kalau pakai Bearer token) | Profil user (`/api/me`), daftar bookmark pribadi, preferensi bahasa.                       |
+| `no-cache` + `ETag`    | Data wajib selalu paling baru setiap dibuka, tapi kalau belum berubah tetap mau hemat kuota (`304`).                                                              | `index.html` (React/Vite), daftar menu/harga yang harus langsung update saat diubah admin. |
+| `no-store`             | Data rahasia / sensitif yang haram tersimpan di cache mana pun (disk/memori/CDN).                                                                                 | Kode OTP, saldo bank real-time, halaman pembayaran, token auth.                            |
+| `must-revalidate`      | Tambahan untuk `max-age` agar browser/proxy dilarang keras pakai data basi jika waktu `max-age` sudah habis (walau koneksi lemot/error).                          | Status langganan/kuota user (`private, max-age=60, must-revalidate`).                      |

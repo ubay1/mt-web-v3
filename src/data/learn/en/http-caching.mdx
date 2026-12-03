@@ -1,0 +1,145 @@
+# HTTP Caching Fundamentals
+
+HTTP Caching is a mechanism for storing a copy of an HTTP response (such as HTML, JSON, images, CSS, or JS) so that subsequent requests for the same resource can be served faster without having to re-download it from the origin server every time.
+
+There are 3 main benefits:
+
+1. **Faster (low latency)**: Data is served from local memory/disk or the nearest server, instead of a distant origin server.
+2. **Saves bandwidth**: The same data doesn't need to be sent repeatedly over the network.
+3. **Reduces server load**: The origin server doesn't need to process requests whose results haven't actually changed.
+
+---
+
+## Basic HTTP Caching Flow
+
+- `Miss`: Not in the cache yet → requests from the Backend → gets `200 OK` + stored in cache.
+- `Hit (Fresh)`: Still within its validity period (`max-age`) → served directly from the browser (`disk cache / memory cache`), `0` requests to the Backend.
+- `Stale (Expired)`: Validity period has expired → browser checks with the Backend using ETag (`304 Not Modified` if unchanged, `200 OK` if changed).
+
+## Understanding Cache-Control in the Backend
+
+In the Backend, we configure caching via the `Cache-Control` header, which contains a combination of directives (instructions) separated by commas.
+
+### Who is allowed to store it? (public vs private)
+
+- `public`
+  - Can be stored by both the Browser and CDN / Proxy.
+  - When to use: Data that is identical for everyone.
+  - Example: `GET /api/products`, `GET /api/news`.
+
+- `private`
+  - Can **only** be stored in that specific user's Browser. CDNs/Proxies are strictly forbidden from storing it.
+  - When to use: Personal data that requires `login/cookie/token`.
+  - Example: `GET /api/profile`, `GET /api/notifications`.
+
+### How long can it be stored? (max-age)
+
+- `max-age=120`
+  Means: "Store this data for 120 seconds (2 minutes). As long as 2 minutes haven't passed, just use what's already on your device—no need to ask the backend again."
+
+### Should it be stored or not? (no-cache vs no-store)
+
+These two sound similar, but their meanings are very different:
+
+- `no-cache`: Can be stored, but **check first every time before using it**
+  - The browser is still allowed to store the data.
+  - However, every time it's about to be used, the browser must ask the backend: "Hey, is the data I have still the same as what's on the server?"
+  - If the backend says "Still the same", the browser just uses its stored copy (no need to re-download).
+
+  > [!QUESTION]
+  > Does `no-cache` require an ETag?
+  > Technically: NO, it's not required. You can send `Cache-Control: no-cache` on its own without any error.
+  > HOWEVER, in terms of benefit: using an ETag is strongly recommended. Why?
+
+  > [!Note]
+  > With an ETag: The browser can send `If-None-Match` → if unchanged, the Backend responds with `304 Not Modified`.
+  > Simply put:
+  >
+  > - `no-cache + ETag` → a great pair, capable of returning `304`.
+  > - `no-cache` alone → allowed, but you will never get a `304`.
+
+- `no-store`: **Do not store at all**
+  - **Strictly forbidden from storing**. Cannot be saved anywhere (browser, CDN, proxy).
+  - Every single request must always re-download from the server.
+  - When to use: Highly sensitive data that must leave no digital trace.
+  - Example: Bank balance, OTP codes, transaction data.
+
+### must-revalidate = Once stale, must re-check
+
+- Sometimes when the internet is slow or disconnected, browsers or proxies might stubbornly serve old data even after its time has expired.
+- Adding `must-revalidate` means: "Once `max-age` expires, it is strictly forbidden to use old data without checking with the backend first."
+
+---
+
+## Putting it together, it's easy to read:
+
+- `Cache-Control: public, max-age=120`
+  "This is public data, feel free to store it for 2 minutes."
+
+- `Cache-Control: private, max-age=60`
+  "This is personal data, only your browser may store it for 1 minute."
+
+- `Cache-Control: no-store`
+  "This is secret / sensitive data, do not store it at all!"
+
+- `Cache-Control: no-cache`
+  "Can be stored, but must check with the Backend first before every use."
+
+- `Cache-Control: public, max-age=120, must-revalidate`
+  "Once `max-age` expires, must re-check with the Backend."
+
+## ETag & 304 Not Modified
+
+- An ETag is a "fingerprint" / version tag of the response data (in real-world cases, generated automatically using a hash like SHA-256 or DB `updated_at` — never include dynamic timestamps like `new Date()` in the hashed payload).
+
+- `If-None-Match` doesn't need to be set manually — the browser automatically saves it from the Backend's `ETag` header and sends it back on the next request.
+
+In the Backend, we simply compare:
+
+- `if-none-match === currentEtag` → respond with `304 Not Modified` (no body).
+- Different → respond with `200 OK` + new data + new ETag.
+
+## Key Findings from Lab Practice
+
+- `Vary: *` forbids the browser from reusing the cache — it must be removed (`delete set.headers["vary"]`) or replaced (`Vary: Authorization`) if you want the endpoint to be cached.
+- Hard Refresh (`Cmd + Shift + R`): Only bypasses the cache for resources loaded during the initial page load, not `fetch()` calls triggered by buttons after the page has finished loading.
+
+## What is the difference between private and public?
+
+- `public` for user data = **DANGER on a CDN**: If Budi opens it first, the CDN caches Budi's data and could serve it to Ani's phone.
+- `private` protects against CDNs, but be careful within the same browser:
+  - Always use `Vary: Authorization`. Otherwise, the browser cache is keyed only by URL. If Budi logs out and Ani logs in on the same browser before `max-age` expires, Chrome could still show Budi's cached data for `/api/me`! `Vary: Authorization` tells the browser to separate cached entries based on the login token (or use `no-cache` / `no-store`).
+
+---
+
+### Cache-Control public Flow
+
+![Cache Control public](/images/http-caching-public.png)
+
+### Cache-Control private Flow
+
+![Cache Control private](/images/http-caching-private.png)
+
+### Cache-Control no-store Flow
+
+![Cache Control no-store](/images/http-caching-no-store.png)
+
+### Cache-Control no-cache + ETag Flow
+
+![Cache Control no-cache](/images/http-caching-no-cache-etag.png)
+
+### Cache-Control must-revalidate Flow
+
+![Cache Control must-revalidate](/images/http-caching-must-revalidate.png)
+
+---
+
+## Comparison Table & When to Use Them
+
+| Rule                   | When to Use?                                                                                                                                               | Real-World Examples                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `public, max-age=...`  | Public data (same for everyone) & it's fine if updates only appear after a few minutes/hours.                                                              | News lists, product catalogs, images, CSS/JS.                                               |
+| `private, max-age=...` | Personal data belonging to 1 user that can be cached briefly in their own browser, but never on a CDN. (Use `Vary: Authorization` if using a Bearer token) | User profile (`/api/me`), personal bookmarks, language preferences.                         |
+| `no-cache` + `ETag`    | Data must always be the latest on every open, while still saving bandwidth (`304`) if unchanged.                                                           | `index.html` (React/Vite), menus/prices that must update immediately when changed by admin. |
+| `no-store`             | Secret / sensitive data that must never be stored in any cache (disk/memory/CDN).                                                                          | OTP codes, real-time bank balance, payment pages, auth tokens.                              |
+| `must-revalidate`      | Added to `max-age` so browsers/proxies are strictly forbidden from serving stale data once `max-age` expires (even on slow/failing connections).           | Subscription/quota status (`private, max-age=60, must-revalidate`).                         |
