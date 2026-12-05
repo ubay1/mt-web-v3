@@ -1,0 +1,88 @@
+# Konsep Dasar SSE (Server-Sent Events)
+
+SSE (Server-Sent Events) adalah mekanisme standar HTTP di mana Browser membuka 1 koneksi ke Backend, lalu koneksi tersebut dibiarkan tetap terbuka agar Backend bisa terus-menerus mendorong (push) data secara real-time ke Browser.
+
+- Arah komunikasi: 1 arah (One-Way) — Server → Client.
+- Kalau Client sesekali perlu mengirim aksi ke Server (misal kirim prompt baru atau klik "tandai sudah dibaca"), Client tetap memakai `fetch(..., { method: 'POST' })` biasa.
+
+## Gambaran Flow SSE
+
+![server-sent-event](/images/sse-flow.png)
+
+## Perbandingan REST API (Pooling) vs SSE vs WebSocket
+
+| Mekanisme          | Arah                     | Cara Kerja                       | Kelebihan & Kekurangan                                                         | Cocok Untuk                                                        |
+| ------------------ | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| REST API + Polling | Client tanya terus       | `setInterval` fetch tiap X detik | Simpel, tapi boros request kosong & ada delay                                  | Notif santai / update tiap beberapa menit                          |
+| SSE                | 1 Arah (Server → Client) | 1 koneksi HTTP tetap terbuka     | Pakai HTTP biasa, ringan, auto-reconnect bawaan browser, jalan di Serverless   | AI streaming, live harga saham, progress bar, notif instan         |
+| WebSocket          | 2 Arah (Client ↔ Server) | Protokol `ws://` terpisah        | Real-time 2 arah super cepat, tapi butuh setup reconnect & config proxy ekstra | Chat 2 arah intens, game multiplayer, kolaborasi live (Figma/Docs) |
+
+## Cara Kerja di Backend
+
+SSE tidak butuh protokol baru—cukup kirim HTTP Response Header khusus dan format teks standar:
+
+### 1. Response Header Wajib
+
+```js
+Content-Type: text/event-stream
+Cache-Control: no-cache
+Connection: keep-alive
+```
+
+> **Cache-Control: no-cache** penting agar browser/proxy tidak menahan atau meng-cache aliran stream.
+
+### 2. Format Data yang Dikirim
+
+Setiap pesan dipisahkan dengan 2 baris baru (`\n\n`):
+
+```json
+id: 1
+event: stock
+data: {"symbol":"BBCA","price":10150}
+```
+
+- `data`: isi payload (wajib).
+- `event`: nama event custom (opsional; kalau tidak ada, masuk ke onmessage).
+- `id`: nomor urut pesan (opsional; jika koneksi putus, browser otomatis mengirim Last-Event-ID saat reconnect).
+
+---
+
+## Cara Terima di Frontend: EventSource vs ReadableStream
+
+| Kebutuhan di Frontend                                          | API yang Dipakai                                      | Keterangan                                                                                             |
+| -------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Method `GET` (tanpa body, tanpa custom header `Authorization`) | `new EventSource('/url')`                             | Paling simpel: otomatis parse `data:`/`event:` dan auto-reconnect jika koneksi putus.                  |
+| Method `POST` atau butuh header `Authorization: Bearer ...`    | `fetch()` + `res.body.getReader()` (`ReadableStream`) | Dipakai untuk AI Chat streaming. Chunk byte dibaca manual pakai `TextDecoder` dan di-split per `\n\n`. |
+
+### Contoh Singkat EventSource (GET):
+
+```js
+const source = new EventSource("/sse/progress");
+
+source.addEventListener("progress", (e) => {
+  const data = JSON.parse(e.data);
+  console.log(data.percent);
+});
+
+source.addEventListener("done", () => {
+  source.close(); // Wajib di-close jika sudah selesai agar tidak auto-reconnect!
+});
+```
+
+---
+
+## Catatan Penting
+
+- Wajib panggil source.close() saat selesai: Jika tidak ditutup dari Frontend, EventSource akan mengira koneksi terputus dan otomatis reconnect terus-menerus.
+
+- Di Chrome DevTools → Network:
+  - Tab EventStream hanya muncul pada request EventSource (pastikan filter Network di All atau EventSource, bukan Fetch/XHR).
+  - Request SSE yang pakai fetch() + ReadableStream muncul di filter Fetch/XHR dan memang tidak memiliki tab EventStream karena chunk-nya langsung dibaca oleh JavaScript.
+
+- Kapan pakai `REST API biasa` vs `SSE` untuk notifikasi?
+  - `REST API biasa`: Jika notif cukup muncul saat pindah halaman / klik ikon lonceng.
+  - `SSE`: Jika notif harus langsung muncul detik itu juga tanpa refresh (misal: pembayaran QRIS berhasil, order masuk di kasir, monitoring error server).
+
+## Browser yang TIDAK mendukung `EventSource`:
+
+- Opera Mini — tidak mendukung EventSource karena arsitektur proxy-nya tidak mempertahankan koneksi streaming.
