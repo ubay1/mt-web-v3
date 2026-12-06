@@ -1,0 +1,56 @@
+# JWT + Refresh Token Rotation
+
+Setelah memahami cara mengamankan cookie dengan `HttpOnly`, `Secure`, dan `SameSite=Lax`, langkah berikutnya adalah merancang sistem token autentikasi agar tetap **aman** sekaligus **nyaman bagi user** (tidak sering ter-logout).
+
+---
+
+## Masalah Jika Hanya Memakai 1 JWT
+
+JWT bersifat _stateless_ (Backend memverifikasi tanda tangan dan masa `exp` menggunakan _secret key_ tanpa mengecek database di setiap request). Hal ini memunculkan dilema:
+
+- **Jika umur JWT terlalu lama (misal 7 hari):** Berbahaya! Jika token bocor atau user terkena ban/ganti password, JWT tersebut tetap aktif sampai masa berlakunya habis.
+- **Jika umur JWT terlalu pendek (misal 10 menit):** Aman, tetapi user akan terganggu karena harus login ulang setiap 10 menit.
+
+---
+
+## Solusi: Pisah Menjadi 2 Token
+
+| Token                  | Masa Berlaku                  | Disimpan di Mana?                                                            | Tugasnya                                                                                                             |
+| :--------------------- | :---------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Access Token (JWT)** | Pendek (**5–15 menit**)       | `HttpOnly; Secure; SameSite=Lax` Cookie _(tidak disimpan di DB)_             | Dipakai di setiap request API biasa (`/api/me`, `/api/orders`). Cepat karena verifikasi cukup cek signature + `exp`. |
+| **Refresh Token**      | Panjang (**1 jam – 30 hari**) | `HttpOnly; Secure; SameSite=Lax` Cookie + **Database** _(dalam bentuk hash)_ | **Hanya** dipakai ke `POST /api/refresh` untuk menukar `Access Token` baru saat yang lama expired.                   |
+
+> [!Note]
+> Untuk aplikasi web di mana Frontend dan Backend kita kontrol sendiri, menyimpan **kedua token** di `HttpOnly` Cookie adalah arsitektur yang paling aman karena JavaScript tidak bisa membaca token sama sekali (anti-XSS). Cookie `refresh_token` juga bisa diberi `Path=/api/refresh` agar tidak ikut terkirim ke endpoint API biasa.
+
+---
+
+## Alur Kerja Lengkap (_Silent Refresh_)
+
+1. **Login:** User berhasil login → Backend membuat `Access Token A1` (10 menit) dan `Refresh Token R1` (disimpan ke DB), lalu mengirim keduanya via `Set-Cookie`.
+2. **Akses API Biasa:** Browser otomatis mengirim `A1` saat memanggil `GET /api/me`. Middleware Backend cukup memverifikasi signature & `exp` dari `A1` tanpa query ke DB.
+3. **Access Token Expired:** Saat `A1` habis masa berlakunya, Backend membalas **`401 Unauthorized`**.
+4. **Silent Refresh:** Interceptor di Frontend diam-diam memanggil `POST /api/refresh` (browser otomatis membawa `R1`).
+5. **Rotation di Backend:** Backend mengecek `R1` di DB → jika valid & belum terpakai, `R1` **dihanguskan (`used = true`)**, lalu Backend menerbitkan **`Access Token A2` baru** dan **`Refresh Token R2` baru** (disimpan ke DB).
+6. **Retry Otomatis:** Frontend mengulangi request `GET /api/me` yang tadi gagal `401` dan langsung mendapatkan `200 OK` tanpa user sadar tokennya baru diperbarui.
+
+---
+
+## Kenapa Harus _Rotation_ & _Reuse Detection_?
+
+Jika `Refresh Token` bisa dipakai berulang kali selama berhari-hari lalu suatu saat bocor, hacker bisa terus mencetak `Access Token` baru tanpa ketahuan.
+
+Dengan **Refresh Token Rotation**, setiap `Refresh Token` hanya berlaku **1 kali pakai**:
+
+- Jika hacker sempat mencuri `R1`, lalu user asli duluan melakukan refresh (`R1` hangus dan diganti `R2`):
+- Saat hacker mencoba memakai `R1` yang sudah hangus itu ke `POST /api/refresh`, Backend langsung mendeteksi **Reuse Attack** (_pencurian token_).
+- Backend seketika **memblokir seluruh sesi user (`R2` ikut hangus)** di DB dan memaksa login ulang!
+
+> [!WARNING]
+> **Jebakan di Frontend (_Concurrency Lock_):** Jika di satu halaman ada 3 request API berjalan bersamaan dan semuanya mendapat `401` di detik yang sama, jangan sampai Frontend memanggil `POST /api/refresh` 3 kali sekaligus! Panggilan ke-2 dan ke-3 akan mengirim `R1` yang sudah hangus oleh panggilan pertama, sehingga Backend mengira ada pencurian token dan langsung me-logout user. Solusinya: gunakan 1 **_shared promise_** di interceptor agar ketiga request menunggu 1 proses refresh yang sama.
+
+---
+
+### Gambaran Alur JWT + Refresh Token Rotation
+
+![JWT + Refresh Token Rotation](/images/jwt-refresh-token-rotation.png)

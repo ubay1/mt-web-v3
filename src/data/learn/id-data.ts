@@ -79,6 +79,7 @@ import PwaLesson6 from './id/pwa-6.mdx';
 import HttpCachingLesson from './id/http-caching.mdx';
 import ServerSentEventLesson from './id/server-sent-event.mdx';
 import CookieSecurityLesson from './id/cookie-security.mdx';
+import JwtRefreshRotationLesson from './id/jwt-refresh-token-rotation.mdx';
 
 export const learnId = {
   'web-lanjutan': {
@@ -99,6 +100,11 @@ export const learnId = {
         id: 'cookie-security',
         title: 'Cookie Security (JWT & SameSite)',
         content: CookieSecurityLesson,
+      },
+      {
+        id: 'jwt-refresh-token-rotation',
+        title: 'JWT + Refresh Token Rotation',
+        content: JwtRefreshRotationLesson,
       },
     ],
   },
