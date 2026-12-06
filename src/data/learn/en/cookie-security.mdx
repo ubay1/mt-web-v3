@@ -1,0 +1,82 @@
+# Cookie Security: Securing JWT & Sessions in the Browser
+
+When building an authentication system, many developers choose to store **JWTs (JSON Web Tokens)** inside **Cookies** instead of `localStorage`. However, storing tokens in cookies alone is not enough if we don't configure their security attributes properly.
+
+---
+
+## Why Store JWTs in Cookies (Instead of `localStorage`)?
+
+- **`localStorage`**: Can be freely read by JavaScript (`localStorage.getItem('token')`). If the website suffers an **XSS** (_Cross-Site Scripting_) attack, malicious scripts can immediately steal the user's JWT.
+- **Cookie (`HttpOnly`)**: The browser automatically stores and sends the cookie to the Backend on every request, while **JavaScript (`document.cookie`) cannot read it at all**.
+
+---
+
+## 3 Mandatory Security Attributes in `Set-Cookie`
+
+When the Backend logs the user in and sends the cookie:
+
+```http
+Set-Cookie: jwt_token=eyJhbGciOi...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400
+```
+
+### 1. `HttpOnly` (Anti-XSS Token Theft)
+
+- Prevents JavaScript (`document.cookie`) from reading or modifying the cookie.
+- In **DevTools → Application → Cookies**, you can still inspect it for debugging, but in the Console `document.cookie` will be empty.
+- **Must** be enabled on cookies containing a JWT or Session ID.
+
+### 2. `Secure` (Anti-Eavesdropping)
+
+- Controls the **transport protocol**: the cookie may **only** be sent over an encrypted **HTTPS** connection, never over plain HTTP.
+- Prevents cookie theft on public networks (_Man-in-the-Middle_).
+- _Dev note:_ Modern browsers make an exception for `http://localhost` so you can still test during local development.
+
+### 3. `SameSite` (Anti-CSRF)
+
+Controls **request origin** (whether the cookie may be sent when a request originates from another website):
+
+- **`SameSite=Strict`**
+  - Both `GET` and `POST` **must** originate from the site that set the cookie.
+  - If the user arrives from another site (e.g., clicking a link from Google or an email), the cookie is not sent on that first request.
+  - Ideal for highly sensitive apps (e.g., internet banking).
+
+- **`SameSite=Lax`** _(Modern browser default)_
+  - **Top-level `GET` navigation (clicking an `<a href>` link):** Still sent whether coming from your own site or another site.
+  - **`POST` (form submission) or `fetch()` from another site:** **Blocked** (the cookie is not sent to the Backend). Only allowed for `POST` requests from the same site that set the cookie.
+  - Best fit for **90% of standard web applications**.
+
+- **`SameSite=None; Secure`**
+  - Both `GET` and `POST` can be sent from anywhere.
+  - **Must** be combined with `Secure` (HTTPS)—if `SameSite=None` is used without `Secure`, modern browsers automatically reject it.
+  - Used when **Frontend and Backend are on completely different domains** (e.g., FE on `vercel.app` and BE on `railway.app`) with `fetch(..., { credentials: 'include' })`.
+
+> [!Note]
+> `Secure` and `SameSite` govern two different things: `Secure` governs the protocol (**requires HTTPS**), whereas `SameSite` governs the website origin. So `SameSite=Strict; Secure` and `SameSite=Lax; Secure` still behave differently when receiving link clicks from external sites.
+
+---
+
+## Supporting Attributes & How to Log Out Properly
+
+- **`Path=/`**: Always set `Path=/` so the cookie is sent to all endpoints (`/api/...`), not just the login path (`/api/auth`).
+- **`Max-Age=<seconds>`**: Defines the cookie's lifetime (e.g., `86400` = 24 hours). If omitted, the cookie becomes a _Session Cookie_ that disappears as soon as the browser closes.
+- **How to Log Out (`HttpOnly` Cookie):** Because JavaScript cannot delete an `HttpOnly` cookie, logout must be handled by the **Backend** by resending a cookie with the same name and `Max-Age=0`:
+  ```http
+  Set-Cookie: jwt_token=; Path=/; Max-Age=0
+  ```
+
+---
+
+### Cookie Security & SameSite Flow Overview
+
+![Cookie Security (JWT & SameSite)](/images/cookie-security.png)
+
+---
+
+## Setup Summary & Comparison
+
+| Application Scenario                    | Recommended `Set-Cookie` Header             | Notes                                                           |
+| :-------------------------------------- | :------------------------------------------ | :-------------------------------------------------------------- |
+| **FE & BE on same domain** (common)     | `HttpOnly; Secure; SameSite=Lax; Path=/`    | Safe from XSS & CSRF; clicking links from Google stays signed in.|
+| **Highly sensitive application**        | `HttpOnly; Secure; SameSite=Strict; Path=/` | Strictest mode; all cross-site requests omit the cookie.        |
+| **FE & BE on different domains**        | `HttpOnly; Secure; SameSite=None; Path=/`   | Requires HTTPS + CORS `credentials: true` (`include`).          |
+| **Non-sensitive cookie (theme/lang)**   | `SameSite=Lax; Path=/`                      | Can omit `HttpOnly` if JavaScript genuinely needs to read it.   |

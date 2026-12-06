@@ -77,6 +77,8 @@ import PwaLesson6 from './id/pwa-6.mdx';
 
 // Web Lanjutan Lessons
 import HttpCachingLesson from './id/http-caching.mdx';
+import ServerSentEventLesson from './id/server-sent-event.mdx';
+import CookieSecurityLesson from './id/cookie-security.mdx';
 
 export const learnId = {
   'web-lanjutan': {
@@ -87,6 +89,16 @@ export const learnId = {
         id: 'http-caching',
         title: 'HTTP Caching',
         content: HttpCachingLesson,
+      },
+      {
+        id: 'server-sent-event',
+        title: 'Server-Sent Events (SSE)',
+        content: ServerSentEventLesson,
+      },
+      {
+        id: 'cookie-security',
+        title: 'Cookie Security (JWT & SameSite)',
+        content: CookieSecurityLesson,
       },
     ],
   },

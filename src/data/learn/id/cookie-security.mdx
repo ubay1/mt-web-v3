@@ -1,0 +1,82 @@
+# Cookie Security: Mengamankan JWT & Session di Browser
+
+Saat membangun sistem autentikasi, banyak developer memilih menyimpan **JWT (JSON Web Token)** di dalam **Cookie** dibandingkan `localStorage`. Namun, menyimpan token di cookie saja belum cukup jika kita tidak mengatur atribut keamanannya dengan benar.
+
+---
+
+## Kenapa Simpan JWT di Cookie (Bukan `localStorage`)?
+
+- **`localStorage`**: Bisa dibaca bebas oleh kode JavaScript (`localStorage.getItem('token')`). Jika website terkena serangan **XSS** (_Cross-Site Scripting_), script jahat bisa langsung mencuri JWT milik user.
+- **Cookie (`HttpOnly`)**: Browser otomatis menyimpan dan mengirim cookie ke Backend di setiap request, tetapi **JavaScript (`document.cookie`) tidak bisa membacanya sama sekali**.
+
+---
+
+## 3 Atribut Keamanan Wajib di `Set-Cookie`
+
+Saat Backend berhasil login dan mengirim cookie:
+
+```http
+Set-Cookie: jwt_token=eyJhbGciOi...; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400
+```
+
+### 1. `HttpOnly` (Anti-XSS Token Theft)
+
+- Melarang JavaScript (`document.cookie`) membaca atau mengubah cookie.
+- Di **DevTools → Application → Cookies** kita tetap bisa melihatnya untuk debugging, tetapi di Console `document.cookie` akan kosong.
+- **Wajib** dipasang pada cookie berisi JWT atau Session ID.
+
+### 2. `Secure` (Anti-Penyadapan)
+
+- Mengatur **jalur/protokol** pengiriman: cookie **hanya** boleh dikirim lewat koneksi **HTTPS** yang terenkripsi, tidak pernah lewat HTTP biasa.
+- Mencegah pencurian cookie di jaringan publik (_Man-in-the-Middle_).
+- _Catatan dev:_ Browser modern memberi pengecualian untuk `http://localhost` agar tetap bisa dites saat development.
+
+### 3. `SameSite` (Anti-CSRF)
+
+Mengatur **asal request** (apakah cookie boleh ikut terkirim jika request berasal dari website lain):
+
+- **`SameSite=Strict`**
+  - `GET` maupun `POST` **harus** berasal dari web yang meng-set cookie tersebut.
+  - Jika user datang dari website lain (misal klik link dari Google/email), cookie tidak ikut dikirim di request pertama.
+  - Cocok untuk aplikasi super sensitif (misal internet banking).
+
+- **`SameSite=Lax`** _(Default browser modern)_
+  - **`GET` navigasi (klik link `<a href>` pindah halaman):** Masih bisa dikirim baik dari web sendiri maupun dari web lain.
+  - **`POST` (form submit) atau `fetch()` dari web lain:** **Diblokir** (cookie tidak dikirim ke Backend). Hanya bisa `POST` dari web yang meng-set cookie tersebut.
+  - Paling pas untuk **90% aplikasi web normal**.
+
+- **`SameSite=None; Secure`**
+  - `GET` maupun `POST` bisa dikirim dari mana saja.
+  - **Wajib** digabung dengan `Secure` (HTTPS)—jika `SameSite=None` tanpa `Secure`, browser modern otomatis menolaknya.
+  - Dipakai jika **Frontend dan Backend beda domain total** (misal FE di `vercel.app` dan BE di `railway.app`) dengan `fetch(..., { credentials: 'include' })`.
+
+> [!Note]
+> `Secure` dan `SameSite` mengatur dua hal yang berbeda: `Secure` mengatur protokol (**wajib HTTPS**), sedangkan `SameSite` mengatur asal website. Jadi `SameSite=Strict; Secure` dan `SameSite=Lax; Secure` tetap berbeda perilakunya saat menerima klik link dari website lain.
+
+---
+
+## Atribut Pelengkap & Cara Logout yang Benar
+
+- **`Path=/`**: Selalu set `Path=/` agar cookie dikirim ke semua endpoint (`/api/...`), bukan hanya path tempat login (`/api/auth`).
+- **`Max-Age=<detik>`**: Menentukan masa berlaku cookie (misal `86400` = 24 jam). Jika tidak diisi, cookie menjadi _Session Cookie_ yang langsung hilang saat browser ditutup.
+- **Cara Logout (`HttpOnly` Cookie):** Karena JavaScript tidak bisa menghapus cookie `HttpOnly`, proses logout harus dilakukan dari **Backend** dengan mengirim ulang cookie bernama sama disertai `Max-Age=0`:
+  ```http
+  Set-Cookie: jwt_token=; Path=/; Max-Age=0
+  ```
+
+---
+
+### Gambaran Alur Cookie Security & SameSite
+
+![Cookie Security (JWT & SameSite)](/images/cookie-security.png)
+
+---
+
+## Ringkasan Setup & Perbandingan
+
+| Kondisi Aplikasi                      | Header `Set-Cookie` yang Disarankan         | Keterangan                                               |
+| :------------------------------------ | :------------------------------------------ | :------------------------------------------------------- |
+| **FE & BE 1 domain** (umum)           | `HttpOnly; Secure; SameSite=Lax; Path=/`    | Aman dari XSS & CSRF, klik link dari Google tetap login. |
+| **Aplikasi sangat sensitif**          | `HttpOnly; Secure; SameSite=Strict; Path=/` | Paling ketat, semua request lintas situs tanpa cookie.   |
+| **FE & BE beda domain**               | `HttpOnly; Secure; SameSite=None; Path=/`   | Wajib HTTPS + CORS `credentials: true` (`include`).      |
+| **Cookie non-sensitif (tema/bahasa)** | `SameSite=Lax; Path=/`                      | Boleh tanpa `HttpOnly` jika memang perlu dibaca JS.      |

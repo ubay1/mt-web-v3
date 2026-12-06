@@ -1,0 +1,88 @@
+# Core Concepts of SSE (Server-Sent Events)
+
+SSE (Server-Sent Events) is a standard HTTP mechanism where the Browser opens a single connection to the Backend and keeps it open so the Backend can continuously push real-time data to the Browser.
+
+- Communication direction: Unidirectional (One-Way) — Server → Client.
+- Whenever the Client occasionally needs to send an action to the Server (e.g., submitting a new prompt or clicking "mark as read"), the Client still uses a regular `fetch(..., { method: 'POST' })`.
+
+## SSE Flow Overview
+
+![server-sent-event](/images/sse-flow.png)
+
+## Comparison: REST API (Polling) vs SSE vs WebSocket
+
+| Mechanism          | Direction                  | How It Works                         | Pros & Cons                                                                  | Best For                                                            |
+| ------------------ | -------------------------- | ------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| REST API + Polling | Client keeps asking        | `setInterval` fetch every X seconds  | Simple, but wastes empty requests & introduces delay                         | Casual notifications / updates every few minutes                    |
+| SSE                | 1-Way (Server → Client)    | 1 persistent HTTP connection         | Uses standard HTTP, lightweight, built-in browser auto-reconnect, serverless | AI streaming, live stock prices, progress bars, instant alerts      |
+| WebSocket          | 2-Way (Client ↔ Server)    | Separate `ws://` protocol            | Super fast bidirectional real-time, but needs extra reconnect & proxy setup  | Intensive 2-way chat, multiplayer games, live collaboration (Figma) |
+
+## How It Works on the Backend
+
+SSE doesn't need a new protocol—just send specific HTTP Response Headers and a standard text format:
+
+### 1. Required Response Headers
+
+```js
+Content-Type: text/event-stream
+Cache-Control: no-cache
+Connection: keep-alive
+```
+
+> **Cache-Control: no-cache** is important so browsers or proxies don't buffer or cache the stream.
+
+### 2. Data Format Sent
+
+Each message is separated by 2 newlines (`\n\n`):
+
+```json
+id: 1
+event: stock
+data: {"symbol":"BBCA","price":10150}
+```
+
+- `data`: the payload content (required).
+- `event`: custom event name (optional; if omitted, it triggers `onmessage`).
+- `id`: message sequence ID (optional; if the connection drops, the browser automatically sends `Last-Event-ID` on reconnect).
+
+---
+
+## Receiving Data on the Frontend: EventSource vs ReadableStream
+
+| Frontend Requirement                                              | API Used                                              | Notes                                                                                                    |
+| ----------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `GET` method (no body, no custom `Authorization` header)          | `new EventSource('/url')`                             | Simplest: automatically parses `data:`/`event:` and auto-reconnects if the connection drops.             |
+| `POST` method or requires `Authorization: Bearer ...` header      | `fetch()` + `res.body.getReader()` (`ReadableStream`) | Used for AI Chat streaming. Byte chunks are read manually using `TextDecoder` and split by `\n\n`.       |
+
+### Quick EventSource (GET) Example:
+
+```js
+const source = new EventSource("/sse/progress");
+
+source.addEventListener("progress", (e) => {
+  const data = JSON.parse(e.data);
+  console.log(data.percent);
+});
+
+source.addEventListener("done", () => {
+  source.close(); // Must close when finished so it doesn't auto-reconnect!
+});
+```
+
+---
+
+## Important Notes
+
+- Always call `source.close()` when finished: If not closed from the Frontend, `EventSource` assumes the connection dropped and will keep auto-reconnecting indefinitely.
+
+- In Chrome DevTools → Network:
+  - The **EventStream** tab only appears on `EventSource` requests (make sure the Network filter is set to **All** or **EventSource**, not **Fetch/XHR**).
+  - SSE requests using `fetch()` + `ReadableStream` appear under the **Fetch/XHR** filter and do not have an **EventStream** tab because chunks are read directly by JavaScript.
+
+- When should you use a `regular REST API` vs `SSE` for notifications?
+  - `Regular REST API`: If notifications only need to appear when navigating pages or clicking the bell icon.
+  - `SSE`: If notifications must appear the exact second they happen without refreshing (e.g., QRIS payment succeeded, incoming POS order, server error monitoring).
+
+## Browsers That Do NOT Support `EventSource`:
+
+- **Opera Mini** — does not support `EventSource` because its proxy architecture does not maintain persistent streaming connections.
