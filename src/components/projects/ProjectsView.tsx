@@ -34,7 +34,7 @@ export default function ProjectsView() {
           </div>
 
           <div className="mb-8 lg:mb-10">
-            <span className="label-mono mb-4! text-white/60">
+            <span className="label-mono mb-4! text-white/70">
               {t("portfolio.filter")}
             </span>
             <div className="flex flex-wrap gap-2">
@@ -44,7 +44,7 @@ export default function ProjectsView() {
                   "px-3 py-1 border font-mono text-[9px] uppercase tracking-wider transition-all",
                   activeCategory === null
                     ? "bg-accent text-black border-accent"
-                    : "border-line text-white/60 hover:border-accent hover:text-accent",
+                    : "border-line text-white/75 hover:border-accent hover:text-accent",
                 )}
               >
                 {t("portfolio.all")}
@@ -57,7 +57,7 @@ export default function ProjectsView() {
                     "px-3 py-1 border font-mono text-[9px] uppercase tracking-wider transition-all",
                     activeCategory === cat
                       ? "bg-accent text-black border-accent"
-                      : "border-line text-white/60 hover:border-accent hover:text-accent",
+                      : "border-line text-white/75 hover:border-accent hover:text-accent",
                   )}
                 >
                   {t(`portfolio.categories.${cat}`)}
@@ -66,7 +66,7 @@ export default function ProjectsView() {
             </div>
           </div>
 
-          <p className="text-white font-mono text-[10px] uppercase tracking-widest max-w-xs leading-relaxed opacity-60">
+          <p className="text-white/75 font-mono text-[10px] uppercase tracking-widest max-w-xs leading-relaxed">
             {t("portfolio.description")}
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function ProjectsView() {
         <div className="px-6 md:px-8 lg:px-10 py-6 lg:py-8 border-t border-line bg-white/2">
           <div className="flex justify-between items-end">
             <div>
-              <span className="label-mono mb-1! italic text-white/50">
+              <span className="label-mono mb-1! italic text-white/70">
                 {t("portfolio.total")}
               </span>
               <span className="text-3xl lg:text-4xl font-black text-accent">
@@ -88,15 +88,14 @@ export default function ProjectsView() {
       {/* Projects List */}
       <section className="md:col-span-7 lg:col-span-8 cell-border min-h-screen">
         <div className="grid grid-cols-1 sm:grid-cols-2">
-          {filteredProjects.map((project, idx) => (
+          {filteredProjects.map((project) => (
             <div
               key={project.title}
-              className="grid-cell p-0 group relative overflow-hidden border-r border-b border-line min-h-[450px] animate-fade-in"
-              style={{ animationDelay: `${idx * 60}ms` }}
+              className="grid-cell p-0 group relative overflow-hidden border-r border-b border-line min-h-[450px]"
             >
               <div className="p-10 flex flex-col h-full relative z-10">
                 <div className="flex justify-between items-start">
-                  <span className="label-mono italic text-white/60">
+                  <span className="label-mono italic text-white/70">
                     #{String(PROJECTS.indexOf(project) + 1).padStart(3, "0")}{" "}
                     / {project.tech[0]}
                   </span>
@@ -107,24 +106,31 @@ export default function ProjectsView() {
                     `portfolio.featured_projects.${PROJECTS.indexOf(project)}.title`,
                   )}
                 </div>
-                <p className="text-white/60 mt-4 text-sm leading-relaxed max-w-md line-clamp-4">
+                <p className="text-white/75 mt-4 text-sm leading-relaxed max-w-md line-clamp-4">
                   {t(
                     `portfolio.featured_projects.${PROJECTS.indexOf(project)}.description`,
                   )}
                 </p>
 
                 <div className="mt-8 flex items-center gap-6">
-                  <a
-                    href={project.link}
-                    target="_blank"
-                    className="group/link flex items-center gap-2 text-[10px] font-bold uppercase tracking-[2px] hover:text-accent transition-colors"
-                  >
-                    {t("portfolio.visit")}{" "}
-                    <ExternalLink
-                      size={12}
-                      className="group-hover/link:translate-x-1 group-hover/link:-translate-y-1 transition-transform"
-                    />
-                  </a>
+                  {project.link && project.link !== "#" ? (
+                    <a
+                      href={project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group/link flex items-center gap-2 text-[10px] font-bold uppercase tracking-[2px] hover:text-accent transition-colors"
+                    >
+                      {t("portfolio.visit")}{" "}
+                      <ExternalLink
+                        size={12}
+                        className="group-hover/link:translate-x-1 group-hover/link:-translate-y-1 transition-transform"
+                      />
+                    </a>
+                  ) : (
+                    <span className="text-[10px] font-mono uppercase tracking-[2px] text-white/60">
+                      Private / Internal
+                    </span>
+                  )}
                   <div className="h-px flex-1 bg-line/30"></div>
                 </div>
               </div>

@@ -122,27 +122,24 @@ export default function HomeView() {
           <div className="flex justify-between items-start w-full">
             <div className="flex flex-col gap-1">
               <span className="label-mono mb-0! italic text-accent opacity-100 flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
-                </span>
+                <span className="inline-flex rounded-full h-2 w-2 bg-accent" aria-hidden="true" />
                 AVAILABLE FOR HIRE
               </span>
-              <span className="font-mono text-[9px] text-white/50 uppercase tracking-[3px]">
+              <span className="font-mono text-[9px] text-white/70 uppercase tracking-[3px]">
                 Bekasi, ID / {currentTime}{" "}
                 {lang.startsWith("id") ? "WIB" : "GMT+7"}
               </span>
             </div>
             <div className="hidden sm:block text-right">
-              <span className="label-mono mb-0! text-[8px] text-white/50">
+              <span className="label-mono mb-0! text-[8px] text-white/70">
                 SCROLL TO EXPLORE
               </span>
-              <div className="w-px h-12 bg-line mx-auto mt-4 origin-top animate-bounce"></div>
+              <div className="w-px h-12 bg-line mx-auto mt-4" aria-hidden="true"></div>
             </div>
           </div>
 
           <div className="mt-20">
-            <span className="label-mono italic text-white/60">{t("hero.subtitle")}</span>
+            <span className="label-mono italic text-white/75">{t("hero.subtitle")}</span>
             <div className="header-display mb-4">
               <Trans i18nKey="hero.title" components={{ br: <br /> }} />
             </div>
@@ -187,24 +184,20 @@ export default function HomeView() {
       {/* Skills & Main Content Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 items-start">
         <section id="skills" className="grid-cell md:col-span-3">
-          <span className="label-mono text-white/60">{t("expertise.label")}</span>
+          <span className="label-mono text-white/70">{t("expertise.label")}</span>
           <div className="space-y-10 mt-6">
             {SKILLS.map((skillGroup, idx) => (
               <div key={idx}>
-                <div className="text-[10px] font-mono text-accent/70 uppercase tracking-widest mb-4">
+                <div className="text-[10px] font-mono text-accent uppercase tracking-widest mb-4">
                   {skillGroup.name}
                 </div>
                 <ul className="space-y-2">
                   {skillGroup.items.map((skill, i) => (
                     <li
                       key={i}
-                      className="text-lg font-medium border-b border-line pb-2 flex justify-between items-center group cursor-default"
+                      className="text-lg font-medium border-b border-line pb-2 flex justify-between items-center"
                     >
                       <span>{skill}</span>
-                      <ArrowUpRight
-                        size={14}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity text-accent"
-                      />
                     </li>
                   ))}
                 </ul>
@@ -227,7 +220,7 @@ export default function HomeView() {
                   className="p-6 md:p-4 group relative overflow-hidden transition-all hover:bg-white/5 border-r border-b border-line min-h-[300px]"
                 >
                   <div className="flex flex-col h-full relative z-10">
-                    <span className="label-mono italic text-white/60">
+                    <span className="label-mono italic text-white/70">
                       #{String(PROJECTS.indexOf(project) + 1).padStart(3, "0")}{" "}
                       / {project.tech[0]}
                     </span>
@@ -238,7 +231,7 @@ export default function HomeView() {
                         )}
                         className="text-2xl font-bold uppercase tracking-tight group-hover:text-accent transition-colors"
                       />
-                      <p className="text-sm text-white/60 mt-2">
+                      <p className="text-sm text-white/75 mt-2">
                         {t(
                           `portfolio.featured_projects.${PROJECTS.indexOf(project)}.description`,
                         )}
@@ -262,8 +255,8 @@ export default function HomeView() {
                 href="/projects"
                 className="grid-cell group border-line justify-center items-center hover:bg-accent hover:text-black transition-all min-h-[300px] border-b-0"
               >
-                <div className="text-center group-hover:scale-110 transition-transform">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] block mb-2 opacity-50">
+                <div className="text-center group-hover:scale-105 transition-transform">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] block mb-2 opacity-80">
                     {t("portfolio.explore")}
                   </span>
                   <span className="font-black text-2xl uppercase tracking-tighter block">
