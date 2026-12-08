@@ -105,6 +105,18 @@ const resources = {
             title: 'Homi',
             description: 'A smarthome application that allows users to control and manage smart home devices from a single platform.',
           },
+          {
+            title: 'TTDK Design System - React',
+            description: 'A Design System UI component library for React built with TypeScript for consistency and reusability.',
+          },
+          {
+            title: 'TTDK Design System - Vue',
+            description: 'A Design System UI component library for Vue built with TypeScript for consistency and reusability.',
+          },
+          {
+            title: 'TTDK Design System - Svelte',
+            description: 'A Design System UI component library for Svelte built with TypeScript for consistency and reusability.',
+          },
         ],
       },
       notes: {
@@ -232,6 +244,18 @@ const resources = {
           {
             title: 'Homi',
             description: 'Aplikasi smarthome yang memungkinkan pengguna mengontrol dan mengelola perangkat rumah pintar dari satu platform.',
+          },
+          {
+            title: 'TTDK Design System - React',
+            description: 'Library komponen UI Design System untuk React yang dibangun dengan TypeScript agar konsisten dan mudah digunakan ulang.',
+          },
+          {
+            title: 'TTDK Design System - Vue',
+            description: 'Library komponen UI Design System untuk Vue yang dibangun dengan TypeScript agar konsisten dan mudah digunakan ulang.',
+          },
+          {
+            title: 'TTDK Design System - Svelte',
+            description: 'Library komponen UI Design System untuk Svelte yang dibangun dengan TypeScript agar konsisten dan mudah digunakan ulang.',
           },
 
         ],

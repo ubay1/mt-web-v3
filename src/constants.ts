@@ -273,4 +273,28 @@ export const PROJECTS = [
     image: '/homi.jpeg',
     category: 'mobile',
   },
+  {
+    title: 'TTDK Design System - React',
+    description: 'Library komponen UI Design System resmi untuk React yang dibangun dengan TypeScript agar konsisten dan mudah digunakan ulang.',
+    tech: ['React', 'TypeScript', 'Design System'],
+    link: 'https://www.npmjs.com/package/@ttdk-design-system/library-react',
+    image: '/ttdk-react.jpeg',
+    category: 'library',
+  },
+  {
+    title: 'TTDK Design System - Vue',
+    description: 'Library komponen UI Design System resmi untuk Vue yang dibangun dengan TypeScript agar konsisten dan mudah digunakan ulang.',
+    tech: ['Vue', 'TypeScript', 'Design System'],
+    link: 'https://www.npmjs.com/package/@ttdk-design-system/library-vue',
+    image: '/ttdk-vue.jpeg',
+    category: 'library',
+  },
+  {
+    title: 'TTDK Design System - Svelte',
+    description: 'Library komponen UI Design System resmi untuk Svelte yang dibangun dengan TypeScript agar konsisten dan mudah digunakan ulang.',
+    tech: ['Svelte', 'TypeScript', 'Design System'],
+    link: 'https://www.npmjs.com/package/@ttdk-design-system/library-svelte',
+    image: '/ttdk-svelte.jpeg',
+    category: 'library',
+  },
 ];
