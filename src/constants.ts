@@ -6,6 +6,7 @@ import { learnEn } from './data/learn/en-data';
 export const NAV_LINKS = [
   { name: 'nav.home', href: '/' },
   { name: 'nav.projects', href: '/projects' },
+  { name: 'nav.portfolio', href: '/portfolio' },
   { name: 'nav.learn', href: '/learn' },
 ];
 
